@@ -18,7 +18,7 @@ No patient images, individual case scores, account names or machine paths are pu
 | Check | Evidence | Scope |
 |---|---|---|
 | Four architecture checks | Passed on Windows CPU and Mac MPS | Synthetic forward/backward, optimizer replay, inference |
-| Windows CUDA architecture check | Passed | L DWI+ADC, 32³ FP32 |
+| Windows CUDA architecture check | Passed | L DWI+ADC, 32Â³ FP32 |
 | Portable automated suite on Mac | All 18 tests passed across initial run and focused rerun | Synthetic L-model training, RNG/sample schedule, pause/resume, prediction, evaluation, metric parity and guards |
 | Mac real-data smoke | Training complete; process exit 0 | Verified 200 train/validation records, 10 L-model updates, one full-volume validation case |
 | Mac packaged workbench | App opened; prediction saved; process exit 0 | Loaded the smoke checkpoint and generated one full-volume prepared-grid prediction |
@@ -33,9 +33,9 @@ tests passed on rerun. This did not require a model or metric change.
 
 - Real-data Mac smoke and app inference tested L DWI+ADC only. Other architectures
   passed small synthetic checks; they have not completed full-volume Mac runs here.
-- No full-budget or 96³ Mac training has been verified. Smoke scores are not
+- No full-budget or 96Â³ Mac training has been verified. Smoke scores are not
   model-quality results and must not be reported as final experiment performance.
-- Full-volume validation can be slow with 32³ windows. No validated overall Mac
+- Full-volume validation can be slow with 32Â³ windows. No validated overall Mac
   runtime estimate is available. The progress update now reports completed windows
   and estimated remaining inference time; metric phases are reported separately.
 - The initial Mac smoke was terminated (exit -15); a fresh run subsequently completed.
@@ -86,6 +86,14 @@ The expanded suite passed 32 tests locally on Windows CPU, including real L-mode
 fine-tuning with dropout and Tversky/component sampling, fresh optimizer state,
 step-zero baseline selection, restored TTA geometry, member-wise native remapping,
 probability averaging, source/archive integrity, frozen member/threshold identity,
-case-ID pairing, and micro-versus-macro small-component recall. New macOS CPU CI
-and MPS checks are recorded separately once executed; earlier Mac passes do not
-certify these new options. No long research training was performed for this update.
+case-ID pairing, and micro-versus-macro small-component recall.
+
+GitHub Actions run 47667180821 passed both Windows/macOS CPU suites and both
+native launcher builds. The operator subsequently ran the expanded 32-test suite
+on the M2 with ISLES_TEST_DEVICE=mps: all tests passed in 57.247 seconds. The
+real-model training and fine-tuning integration tests explicitly reported MPS,
+FP32, patch 32; some control and recipe-math tests deliberately use CPU or test
+doubles. This does not certify full-volume ensembles or 96-cubed training on MPS.
+The supplied v0.2.0 Apple Silicon app ZIP contains the rebuilt native executable.
+No long research training was performed for this update.
+

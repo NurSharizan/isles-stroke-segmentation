@@ -9,12 +9,12 @@ no-duplicates experiment. Original scientific packages and results are not modif
 
 | Workflow | Windows | macOS M2, 8 GB |
 |---|---|---|
-| Synthetic forward/backward and resume check | All four models passed on CPU; L DWI+ADC passed on CUDA, 32³ FP32 | All four passed on the user's M2, 32³ FP32 |
+| Synthetic forward/backward and resume check | All four models passed on CPU; L DWI+ADC passed on CUDA, 32Â³ FP32 | All four passed on the user's M2, 32Â³ FP32 |
 | Desktop compatibility launcher | Native build created | User verified native app runs the L model test |
 | Original CUDA/BF16 experiments | Remain in original packages | Not portable unchanged |
-| Portable baseline workflow | Synthetic pipeline and real-data CUDA smoke passed | Synthetic pipeline, real-data 10-update smoke and single-case validation passed at 32³ FP32 |
+| Portable baseline workflow | Synthetic pipeline and real-data CUDA smoke passed | Synthetic pipeline, real-data 10-update smoke and single-case validation passed at 32Â³ FP32 |
 | Packaged workbench prediction | Native executable built; UI execution pending | Native app generated a real-case NIfTI prediction with exit code 0 |
-| TTA/ensembles/thresholds and training study options | Portable implementation and synthetic tests | Portable implementation; new MPS study tests pending |
+| TTA/ensembles/thresholds and training study options | Portable implementation and synthetic tests | Expanded 32-test suite passed; real-model MPS smoke at 32³ FP32 |
 
 **Study workflows:** [augmentation, fine-tuning, sampling/loss, TTA, ensembles,
 thresholds and paired comparisons](docs/STUDIES.md). Original sources and known
@@ -25,12 +25,12 @@ experiment has been reproduced on macOS.
 tests, controls, commands, recovery and limitations.
 
 See [verification evidence and limits](docs/VERIFICATION.md) for the exact tested
-scope. Full 96³ training on an 8 GB Mac has not been verified. The current app
+scope. Full 96Â³ training on an 8 GB Mac has not been verified. The current app
 requires this source folder and a separately installed Python environment.
 
 No score or scientific conclusion is produced by the compatibility test. It uses
-random inputs and a synthetic binary target, a 32³ patch by default, FP32 and the
-real network architecture. A 32³ pass does NOT establish that 96³ training fits.
+random inputs and a synthetic binary target, a 32Â³ patch by default, FP32 and the
+real network architecture. A 32Â³ pass does NOT establish that 96Â³ training fits.
 MPS failures are reported, not silently replaced with CPU operations.
 
 Validation now reports inference-window progress and an estimated remaining time.
@@ -71,7 +71,7 @@ python3.11 -m venv .venv
 Retain the generated JSON report even if the command fails. It records the operation
 failure and runtime rather than pretending the device is supported. Hard OS kills
 can prevent report writing; in that case retain the terminal output. Do not attempt
-the 96³ test until the 32³ test passes and memory use has been reviewed.
+the 96Â³ test until the 32Â³ test passes and memory use has been reviewed.
 
 To test another architecture, add `--variant M_DWI_ADC`, `L_DWI`, or
 `SegResNet_DWI_ADC` and choose a different report filename. CPU diagnostics are
@@ -129,3 +129,4 @@ verified by the original constructor before use.
 
 - PyTorch MPS: https://docs.pytorch.org/docs/stable/notes/mps.html
 - Native PyInstaller builds: https://pyinstaller.org/en/stable/
+

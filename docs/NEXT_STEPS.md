@@ -13,8 +13,9 @@ Next acceptance steps:
 2. Completed: the v0.1.0 Mac native prediction/progress and safe-stop test. Windows graphical workflow execution remains to be checked separately from builds and CLI tests.
 3. Measure realistic memory use before increasing patch sizes or training budgets.
 4. Portable TTA/ensemble/threshold, fine-tuning, augmentation and sampling/loss options
-   are implemented with separate identities and local synthetic tests. Run the expanded
-   synthetic suite on the actual M2 before marking those new MPS workflows verified.
+   are implemented with separate identities. The expanded 32-test suite passed on
+   the actual M2, Windows/macOS CPU CI, and locally on Windows. Full-volume study
+   performance and full-size training remain outside this smoke-test evidence.
    Original raw preprocessing/analysis sources are archived; raw export is not newly certified.
 5. Review against the rubric when supplied. v0.1.0 source and app downloads are published;
    new launcher versions require native rebuilding. Signing/notarization remains pending.
@@ -23,3 +24,4 @@ Public repository: https://github.com/NurSharizan/isles-stroke-segmentation
 Reports and presentations belong to teammates. Existing scientific packages and
 results were not changed. This is a portable FP32 baseline, not a claim of bitwise
 reproduction of historic CUDA/BF16 results.
+

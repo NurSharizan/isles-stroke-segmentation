@@ -7,7 +7,7 @@ in macOS Terminal use `./.venv/bin/python` instead of `python`.
 
 These are **new FP32 experiments**, with a default 32-cubed patch. They are not
 numerical reproductions of the archived 96-cubed CUDA/BF16 experiments. Keep their
-outputs and reported scores separate. Start with a 1–10 update smoke run. An 8 GB
+outputs and reported scores separate. Start with a 1â€“10 update smoke run. An 8 GB
 Mac may run inference slowly; TTA doubles passes and ensembles multiply them.
 Models run sequentially, with CPU stitching. There is no silent device fallback.
 
@@ -170,8 +170,8 @@ to be archived unless they appear in CATALOG.json.
 ## Verification boundaries
 
 The v0.1.0 Mac baseline and its native safe-stop button were manually verified on
-M2/8 GB. New study options require a fresh Mac synthetic test before claiming MPS
-verification: `ISLES_TEST_DEVICE=mps ./.venv/bin/python -m unittest discover -s tests -v`.
+M2/8 GB. The expanded 32-test suite also passed on the M2 in 57.247 seconds. Repeat with: `ISLES_TEST_DEVICE=mps ./.venv/bin/python -m unittest discover -s tests -v`.
 This uses artificial data and short updates; no long research reruns are needed.
 CPU CI on macOS is not proof that every MPS operation or a full 96-cubed run fits.
 The updated GUI must be rebuilt on each OS after installing these sources.
+
