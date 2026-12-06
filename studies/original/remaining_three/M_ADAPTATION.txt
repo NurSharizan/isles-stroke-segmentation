@@ -1,0 +1,25 @@
+Correction v2: reviewed uploaded source at commit 803f7efed9b728ac93ae4e0d8a2602501135241f.
+There is no EfficientMedNeXt_M declaration. The class EfficientMedNeXt has a
+constructor mode and a separate forward mode; they are not controlled by .train().
+Default construction creates full-resolution modules. Default forward returns
+only the half-resolution output. Constructing mode='test' with deep supervision
+true omits auxiliary modules that forward then tries to access.
+
+The project M adaptation subclasses this class, constructs all supervision heads,
+then deletes crrb0, up_0, dec_block_0, out_0. A dedicated forward follows the same
+shortened path and returns native heads at 48,24,12,6 for a 96-cubed patch.
+It uses 2,167,273 parameters including auxiliary heads and the upstream dummy
+checkpoint parameter. Its full-resolution prediction is trilinearly interpolated
+from the half-resolution logits. It has no full-resolution decoder during training
+or inference. Report it as an adapted M / decoder-removal ablation, not an unchanged
+paper training implementation. This is not proof of reproducing the paper's entire
+training recipe. Other models and augmentation settings are unchanged.
+
+The supplied test_m_adapter.py compares its main logits with the upstream short
+path using identical weights and checks the count, removed modules and four heads.
+Run it in Colab before preflight, then preflight checks 96-cubed GPU backward for
+all four models. Developer environment has no PyTorch; GPU/model numerical tests
+have not been executed there. Syntax and available CPU sampler/metric tests pass.
+Do not modify code after starting the new training runs. Their resume signatures
+include m_adapter.py. Existing original L weights are loaded through the unchanged
+upstream L model, without the adapter.

@@ -45,7 +45,9 @@ tests passed on rerun. This did not require a model or metric change.
 - Native launchers are not standalone dependency bundles, signed/notarized releases,
   or proof that hosted CI has run. Keep the source and selected environment available.
 - Original CUDA/BF16 results remain separate from this portable FP32 baseline.
-- Raw preprocessing, TTA, ensembles and fine-tuning study integration remain pending.
+- Portable TTA, ensembles, thresholds and fine-tuning/sampling options now have
+  synthetic tests. Their new MPS integration tests remain pending on the user's Mac.
+  Archived raw preprocessing has not been rerun end-to-end during consolidation.
 
 ## Repeat the checks
 
@@ -73,3 +75,17 @@ interrupts final validation both by a pause request and by an exception. It conf
 that the final update was already saved, completion was not claimed prematurely,
 and resume reruns validation without another optimizer update. The existing real-L
 model integration test continues to cover sampler/RNG replay and exported outputs.
+
+## Study consolidation update
+
+The operator subsequently verified the v0.1.0 Mac safe-stop button: inference began,
+the stop request was logged, and the app reported "Inference stopped safely" with
+exit code 0. This was an intentionally stopped prediction, not a completed mask.
+
+The expanded suite passed 32 tests locally on Windows CPU, including real L-model
+fine-tuning with dropout and Tversky/component sampling, fresh optimizer state,
+step-zero baseline selection, restored TTA geometry, member-wise native remapping,
+probability averaging, source/archive integrity, frozen member/threshold identity,
+case-ID pairing, and micro-versus-macro small-component recall. New macOS CPU CI
+and MPS checks are recorded separately once executed; earlier Mac passes do not
+certify these new options. No long research training was performed for this update.

@@ -1,0 +1,20 @@
+VERIFICATION PERFORMED
+
+All Python files parse and compile successfully.
+Two synthetic sampler tests passed: replay by counter, exclusions/held-out
+protection, empty-target handling, augmentation controls, shared flip geometry,
+and intensity/noise mask invariance.
+One synthetic 250-case export test passed: valid export accepted and a
+changed cache rejected by checksum.
+train.py and augment.py are byte-identical to stroke_training_v1 used in the
+user-reported successful T4 forward/backward smoke and resume runs.
+
+NOT EXECUTED IN THE AUTHORING ENVIRONMENT
+CUDA training, real 250-case data verification, local pinned dependency install,
+GitHub download, or NIfTI prediction export. This environment has no PyTorch,
+NVIDIA GPU or full patient volumes; GitHub cloning was unavailable here.
+The teammate must run the included setup/checks/smoke/resume sequence locally.
+No claim of a completed 45,000-step run or final model accuracy.
+
+The original Colab environment and local pinned environment differ; do not
+assume bitwise agreement or resume portability across those environments.

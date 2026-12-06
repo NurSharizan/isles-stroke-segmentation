@@ -1,0 +1,152 @@
+{
+  "M_DWI_ADC": {
+    "parameters": 2167273,
+    "repo_commit": "803f7efed9b728ac93ae4e0d8a2602501135241f",
+    "constructor": {
+      "in_channels": 2,
+      "n_channels": 32,
+      "n_classes": 2,
+      "kernel_sizes": [
+        1,
+        3,
+        5
+      ],
+      "strides": [
+        1,
+        1,
+        1
+      ],
+      "uniform_dec_channels": 32,
+      "deep_supervision": true,
+      "do_res": true,
+      "do_res_up_down": true,
+      "block_counts": [
+        3,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        3
+      ],
+      "norm_type": "group",
+      "dim": "3d",
+      "grn": false,
+      "checkpoint_style": "outside_block"
+    }
+  },
+  "L_DWI": {
+    "parameters": 2193643,
+    "repo_commit": "803f7efed9b728ac93ae4e0d8a2602501135241f",
+    "constructor": {
+      "in_channels": 1,
+      "n_channels": 32,
+      "n_classes": 2,
+      "kernel_sizes": [
+        1,
+        3,
+        5
+      ],
+      "strides": [
+        1,
+        1,
+        1
+      ],
+      "uniform_dec_channels": 32,
+      "deep_supervision": true,
+      "do_res": true,
+      "do_res_up_down": true,
+      "block_counts": [
+        3,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        3
+      ],
+      "norm_type": "group",
+      "dim": "3d",
+      "grn": false,
+      "checkpoint_style": "outside_block"
+    }
+  },
+  "SegResNet_DWI_ADC": {
+    "parameters": 18796866,
+    "repo_commit": "803f7efed9b728ac93ae4e0d8a2602501135241f",
+    "constructor": {
+      "spatial_dims": 3,
+      "init_filters": 32,
+      "in_channels": 2,
+      "out_channels": 2,
+      "dropout_prob": null,
+      "act": [
+        "RELU",
+        {
+          "inplace": true
+        }
+      ],
+      "norm": [
+        "GROUP",
+        {
+          "num_groups": 8
+        }
+      ],
+      "use_conv_final": true,
+      "blocks_down": [
+        1,
+        2,
+        2,
+        4
+      ],
+      "blocks_up": [
+        1,
+        1,
+        1
+      ],
+      "upsample_mode": "nontrainable"
+    }
+  },
+  "L_DWI_ADC": {
+    "parameters": 2193675,
+    "repo_commit": "803f7efed9b728ac93ae4e0d8a2602501135241f",
+    "constructor": {
+      "in_channels": 2,
+      "n_channels": 32,
+      "n_classes": 2,
+      "kernel_sizes": [
+        1,
+        3,
+        5
+      ],
+      "strides": [
+        1,
+        1,
+        1
+      ],
+      "uniform_dec_channels": 32,
+      "deep_supervision": true,
+      "do_res": true,
+      "do_res_up_down": true,
+      "block_counts": [
+        3,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        3
+      ],
+      "norm_type": "group",
+      "dim": "3d",
+      "grn": false,
+      "checkpoint_style": "outside_block"
+    }
+  }
+}

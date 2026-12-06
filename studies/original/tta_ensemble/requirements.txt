@@ -1,0 +1,10 @@
+numpy==1.26.4
+scipy==1.14.1
+monai==1.5.1
+nibabel==5.3.2
+einops==0.8.1
+pandas==2.2.3
+matplotlib==3.9.2
+Pillow==11.0.0
+connected-components-3d==3.26.1
+fvcore==0.1.5.post20221221

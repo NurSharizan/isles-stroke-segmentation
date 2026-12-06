@@ -1,7 +1,7 @@
 # ISLES stroke segmentation
 
-Repository consolidation in progress. This delivery includes a hardware acceptance
-kit and a portable FP32 training/prediction/evaluation workbench.
+This delivery includes a hardware acceptance kit, a portable FP32 research
+workbench, and twelve recovered original experiment source archives.
 It uses the exact four architecture constructors from the completed no-augmentation,
 no-duplicates experiment. Original scientific packages and results are not modified.
 
@@ -14,7 +14,12 @@ no-duplicates experiment. Original scientific packages and results are not modif
 | Original CUDA/BF16 experiments | Remain in original packages | Not portable unchanged |
 | Portable baseline workflow | Synthetic pipeline and real-data CUDA smoke passed | Synthetic pipeline, real-data 10-update smoke and single-case validation passed at 32³ FP32 |
 | Packaged workbench prediction | Native executable built; UI execution pending | Native app generated a real-case NIfTI prediction with exit code 0 |
-| TTA/ensembles/fine-tuning packages | Integration pending | Integration pending |
+| TTA/ensembles/thresholds and training study options | Portable implementation and synthetic tests | Portable implementation; new MPS study tests pending |
+
+**Study workflows:** [augmentation, fine-tuning, sampling/loss, TTA, ensembles,
+thresholds and paired comparisons](docs/STUDIES.md). Original sources and known
+missing packages are listed there. This is not a claim that every historical
+experiment has been reproduced on macOS.
 
 **Start with [the workbench guide](docs/WORKBENCH.md)** for update installation,
 tests, controls, commands, recovery and limitations.

@@ -1,0 +1,115 @@
+REMAINING THREE MODELS — LOCAL NVIDIA GPU
+
+Assumption: L with DWI+ADC has already been trained using the previous local
+package. This package starts fresh runs for M DWI+ADC, SegResNet DWI+ADC and L
+DWI-only. It never overwrites or resumes the original L run or Colab runs.
+Use the same GPU and existing Python environment as the original local L run
+where possible. Do not upgrade packages in that working environment.
+
+SEND TO YOUR TEAMMATE:
+1. Stroke_Remaining_Models_Local.zip (extract into a NEW folder).
+2. The complete preprocessed_all folder, if she does not already have it.
+   It must include cases/*.npz, split.json, quality_summary.csv, COMPLETE.json,
+   summary.json, training_sampling_weights.json and other original metadata.
+No original L checkpoint is required for these independent training runs.
+Internet is needed to clone the pinned upstream repo if not already available.
+Git must be installed and available on PATH.
+
+WINDOWS POWERSHELL — run each command in order; stop on an error.
+Open a terminal in the extracted Stroke_Remaining_Models_Local folder.
+Activate the SAME environment used for the previous L run; check its interpreter:
+  python -c "import sys,torch,monai; print(sys.executable); print(torch.__version__,monai.__version__); print(torch.cuda.is_available())"
+If torch.cuda.is_available() is False, resolve the GPU environment before continuing.
+
+Set the actual data path (replace the example):
+  $data = "D:\Stroke_Project\preprocessed_all"
+
+Setup and checks:
+  python check_gpu.py
+  python bootstrap_model.py --repo .\EfficientMedNeXt_clean
+  python verify_data.py --data "$data"
+  python test_sampler.py
+  python test_metrics.py
+  python test_launcher.py
+  python test_m_adapter.py --repo .\EfficientMedNeXt_clean
+
+If the clean repo destination already exists and bootstrap reports changes, select
+another unused folder name and pass --repo that same path to every later command.
+Do not reset/delete the original repository used for L.
+
+Run short GPU training/validation checks for all three (10 updates each):
+  python run_remaining.py --data "$data" --stage smoke
+
+Run the SegResNet 1,000-step pilot first, because the previous Colab FP16 run
+failed at about step 380. This does not guarantee later numerical stability:
+  python run_remaining.py --data "$data" --stage pilot --variants SegResNet_DWI_ADC
+
+Then train each model for 45,000 successful optimizer steps:
+  python run_remaining.py --data "$data" --stage full --variants M_DWI_ADC
+  python run_remaining.py --data "$data" --stage full --variants SegResNet_DWI_ADC
+  python run_remaining.py --data "$data" --stage full --variants L_DWI
+
+Alternatively, after checks, run all three sequentially with ONE command:
+  python run_remaining.py --data "$data" --stage full
+Do not run this command and the individual commands simultaneously.
+
+RESUMING:
+Rerun the exact same command after an interruption. The launcher adds --resume
+when last.pt exists. Code/config/environment must match. Checkpoints every 100
+updates, validation every 500. Up to 99 unsaved updates may be replayed.
+Full runs start fresh and do not resume smoke/pilot runs. All remain separate.
+Do not change precision/code or copy Colab checkpoints into these folders.
+A numerical failure should be investigated; do not blindly rerun it.
+
+LINUX:
+The same Python commands work. Set data with:
+  data="/absolute/path/preprocessed_all"
+Use --data "$data" and --repo ./EfficientMedNeXt_clean. Activate the previous L
+virtual environment using source /path/to/venv/bin/activate before setup.
+
+OPTIONAL NEW ENVIRONMENT (only if no existing working environment):
+Windows:
+  py -3.11 -m venv .venv
+  .\.venv\Scripts\python.exe install_environment.py
+Then use .\.venv\Scripts\python.exe instead of python in every command.
+Linux:
+  python3.11 -m venv .venv
+  .venv/bin/python install_environment.py
+Then use .venv/bin/python instead of python in every command.
+The installer uses pinned torch 2.8.0 CUDA12.8 and requirements.txt from the
+previous local handoff. Hardware/driver compatibility must be checked locally.
+If the new environment differs from the original L environment, disclose it;
+these runs cannot be claimed as perfectly controlled architecture comparisons.
+
+WHAT IS SAVED / WHAT TO SEND BACK:
+Send each ENTIRE full run directory plus console_logs, not just best.pt.
+The folders are under runs/ and contain best.pt, last.pt, config.json,
+environment.txt, completed.json, training_loss.csv, validation_history.csv,
+per-case validation CSVs, sample_log.csv and learning_curves.png.
+Successful completed.json should show 45000 successful_optimizer_steps.
+Keep best.pt for evaluation; it is selected using the 25 validation cases.
+No test cases are evaluated here. The pilot evaluation script from the previous
+package requires 1000 steps and is NOT the evaluator for these 45000-step runs.
+
+PROTOCOL AND IMPORTANT LIMITATIONS:
+- Same fixed 175/25/50 split, augmentation settings, sampling weights and seed2026.
+- 96^3 patches, two microbatches of one per update, AdamW lr0.001 wd0.08.
+- M and L DWI-only use FP16 AMP; SegResNet defaults to FULL FP32 for BOTH training
+  and validation. No learning-rate change and no silent skipping of nonfinite loss.
+- This is an explicit precision deviation, not proof the Colab cause was FP16.
+  It costs more memory/time and must be disclosed in accuracy/efficiency comparisons.
+  If FP32 still fails, numerical_failure.json records the batch metadata and step.
+  An FP32 nonfinite gradient also stops BEFORE the optimizer update.
+- --precision fp32 can set a uniform full-precision policy for new runs, but then
+  existing L FP16 results still differ. Strict final comparisons require a common
+  declared precision/environment policy across all four models.
+- Do not compare training losses across models as if they are the same objective:
+  EfficientMedNeXt has deep supervision; standard SegResNet has one output.
+- M is a project adaptation deleting the full-resolution decoder, with four native
+  supervision heads, 2,167,273 parameters. Read M_ADAPTATION.txt.
+- DWI-only drops ADC before the network. Shared patch sampling still uses the
+  two-modality foreground support, matching the existing pilot protocol.
+- 45k steps is the intended full budget, not the earlier 1k pilot comparison.
+- Local syntax, launcher, sampler and metric tests passed. This build was not
+  GPU-tested here (PyTorch unavailable); the supplied smoke/pilot steps must pass
+  on the teammate's hardware. No claim that the SegResNet failure is resolved yet.

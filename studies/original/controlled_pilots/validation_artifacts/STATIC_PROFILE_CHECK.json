@@ -1,0 +1,30 @@
+{
+  "parameters": 2193675,
+  "input_shape": [
+    1,
+    2,
+    96,
+    96,
+    96
+  ],
+  "architecture": "EfficientMedNeXt-L DWI+ADC",
+  "convolution_gmacs": 51.068864256,
+  "convolution_only_gflops_fma2": 102.137728512,
+  "note": "Conv-only count excludes normalization, GELU and elementwise ops. All five returned heads are included, matching the executed inference code.",
+  "fvcore_gflops_fma1": 55.520933376,
+  "fvcore_reference_input_shape": [
+    1,
+    2,
+    48,
+    48,
+    48
+  ],
+  "rescaling_method": "Per-leaf exact 96/48 meta-shape ratios: convolution MACs or norm output elements. Not uniform eightfold scaling; transposed-convolution borders differ.",
+  "fvcore_unsupported_ops": {
+    "aten::gelu": 47,
+    "aten::add": 51,
+    "aten::pad": 8
+  },
+  "fvcore_complete_supported_ops": false,
+  "fvcore_convention": "One fused multiply-add counts as one operation. Unsupported ops make this a partial estimate."
+}

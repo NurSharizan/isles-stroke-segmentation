@@ -1,3 +1,4 @@
 * text=auto eol=lf
 # Preserve original bytes: architecture constructors verify upstream SHA-256.
 reference_core/** -text
+studies/original/** -text -whitespace

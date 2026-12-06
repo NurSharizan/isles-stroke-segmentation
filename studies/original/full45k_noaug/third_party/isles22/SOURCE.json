@@ -1,0 +1,5 @@
+{
+  "url": "https://github.com/ezequieldlrosa/isles22",
+  "last_file_commit": "a078995df69997b544d084e60ebc2fdac9dd1e9a",
+  "changes": "Compatibility copy replaces deprecated np.bool and np.float aliases only."
+}

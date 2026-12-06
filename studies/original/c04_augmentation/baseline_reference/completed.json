@@ -1,0 +1,28 @@
+{
+  "status": "complete",
+  "signature": "9181d71881868c3c936f4770dad9ca40911f9bd377d9bce221190d3512ab0317",
+  "variant": "L_DWI_ADC",
+  "smoke": false,
+  "successful_optimizer_steps": 45000,
+  "attempted_updates": 45000,
+  "fp32_retry_microbatches": 0,
+  "fp32_retry_microbatches_successful_updates": 0,
+  "numerical_policy": {
+    "forward": "BF16 on supported GPUs or explicit FP16, with FP32 loss; nonfinite AMP logits/loss retry SAME microbatch in FP32 before any optimizer step.",
+    "inference": "Use trained AMP precision first; retry each nonfinite output window in FP32; count every retry and include its time/memory.",
+    "gradient": "FP16 GradScaler may skip/replay an entire update; restore draw counter and RNG, zero gradients, count ONLY successful updates.",
+    "failure": "If FP32 also fails, abort visibly after an emergency pre-update checkpoint; preserve failing sample and reason.",
+    "no_data_changes": true
+  },
+  "sample_log_sha256": "7b7ef2a155672e145306d62973a7b3de9e1175c889f22bbdd79514e6dc2546d6",
+  "last_checkpoint_sha256": "b56c191a36976ce3d10ee2402fbfb1a5924ee176a98a2aa43292f6091ff9be7a",
+  "skipped_updates": 0,
+  "best_step": 33500,
+  "best_prepared_dice": 0.7207490318298119,
+  "best_checkpoint_sha256": "efb23aebc321b2c2144e1e46a97aee348d75d157244d053e053c6f286333bc5d",
+  "total_logged_update_seconds": 70217.72170149777,
+  "training_active_wall_seconds": 87703.4308645,
+  "training_peak_allocated_gib": 1.923539161682129,
+  "training_peak_reserved_gib": 2.3515625,
+  "test_evaluated": false
+}

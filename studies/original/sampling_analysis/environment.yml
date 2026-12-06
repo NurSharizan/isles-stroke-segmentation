@@ -1,0 +1,7 @@
+name: isles_final_study
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+# Activate, then python install_gpu.py. Preserve the same working GPU software for all conditions.

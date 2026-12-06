@@ -5,9 +5,10 @@ from pathlib import Path
 import zipfile
 
 root = Path(__file__).resolve().parents[1]
-allowed_dirs = {'reference_core', 'docs', 'tests', 'scripts', '.github'}
+allowed_dirs = {'reference_core', 'docs', 'tests', 'scripts', '.github', 'studies'}
 allowed_files = {'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', '.gitignore', '.gitattributes',
-                 'requirements.txt', 'device_check.py', 'launcher.py', 'portable.py', 'workbench.py'}
+                 'requirements.txt', 'device_check.py', 'launcher.py', 'portable.py', 'workbench.py',
+                 'study_options.py', 'study.py'}
 destination = root.parent / 'ISLES_Workbench_Update.zip'
 manifest = {}
 with zipfile.ZipFile(destination, 'w', zipfile.ZIP_DEFLATED) as archive:

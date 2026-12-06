@@ -1,0 +1,60 @@
+FROZEN REFERENCE EXPERIMENT
+
+Architecture: EfficientMedNeXt-L, 2,193,675 parameters, base 32, two input
+channels DWI then ADC, two output classes, full-resolution decoder, residual
+paths, block counts [3,4,4,4,4,4,4,4,3], five deep-supervision outputs.
+Authors' commit: 803f7efed9b728ac93ae4e0d8a2602501135241f.
+
+Data: prepared 1 mm isotropic full volumes, independent nonzero-voxel modality
+normalization. Patches sampled dynamically at 96x96x96. No repeat patch
+normalization. Raw/prepared files are never overwritten by training.
+
+Frozen split: 175 training records (174 exact MRI input groups), 25 validation,
+50 held-out test. Exact duplicate inputs 0090 and 0169 are in training only,
+each with sampling weight .5, retaining their distinct supplied annotations.
+Empty supplied masks 0150/0170 are training; 0151 is validation. No clinical
+stroke-free status is inferred from an empty mask.
+
+Sampling: case weights normalized over included training IDs. For nonempty
+cases, requested center modes are lesion .5, nonlesion foreground .4,
+background .1. Center modes do not imply fixed positive/negative patch ratios.
+Empty-target records use image foreground. Lesion centers jitter +/-12 voxels.
+Reject crops under 1% foreground or lesion-targeted crops losing every lesion
+voxel. After eight attempts, try checked unaugmented foreground/lesion fallback
+crops. Exhausted fallback raises an error instead of silently accepting failure.
+
+Augmentation: flip first acquisition axis with probability .5; rotations with
+probability .3, independently sampled per-axis angles in [-10,10] degrees;
+isotropic scale with probability .3, range [.9,1.1]; intensity with probability
+.3, per-channel gain [.9,1.1], shift [-.1,.1]; Gaussian noise probability .15,
+standard deviation .025. Spatial maps shared across channels/mask; nearest
+mask interpolation; linear image interpolation. This is the shared reference
+policy, not optimized parameters. No augmentation of validation/test volumes.
+
+Optimization: AdamW lr .001, weight decay .08; constant learning rate;
+Dice+CE; mixed precision FP16; microbatch 1; gradient accumulation 2;
+45,000 successful optimizer updates. AMP-skipped updates do not count.
+Deep supervision weights [1,.5,.25,.125,.0625], normalized to sum to one.
+Targets resized with nearest neighbor to each head. Small targets can vanish
+at coarse heads; this is a documented property of this loss implementation.
+
+Validation: full-volume 96-cubed sliding windows, 50% overlap, Gaussian blending;
+GPU prediction, CPU output accumulation; all 25 cases every 500 updates.
+Mean per-case Dice in prepared 1 mm space. Both prediction/GT empty -> Dice 1;
+otherwise ordinary foreground Dice (empty GT with nonempty prediction -> 0).
+Best checkpoint selected by highest validation mean, first retained on ties.
+No held-out test evaluation for tuning. No official metrics are claimed here.
+
+Reproducibility: seed 2026. Case/crop/augmentation random streams are separated
+per draw. Same draw counter restores sampling sequence on the same stack.
+Record package versions and GPU. Do not expect bitwise identity across devices.
+
+Fair comparisons: use this same pipeline, preprocessing, budget, seed policy,
+validation cadence and fixed augmentation for the architecture comparison.
+Changing --augmentation off is a separate augmentation experiment; changing
+training exclusions is a separate data-handling experiment. Use new run folders.
+Do not tune settings by looking at the held-out test set.
+
+What this handoff proves: executable training foundation and technical checks.
+What it does NOT prove: superior augmentation, best model, clinical validity,
+small-lesion sensitivity, official benchmark performance or statistical effects.

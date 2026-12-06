@@ -10,12 +10,14 @@ Completed initial checks:
 
 Next acceptance steps:
 1. Completed: M2 synthetic pipeline, real-data smoke, native workbench prediction (see VERIFICATION.md).
-2. Progress reporting, cooperative inference stopping and pre-validation saving are implemented and regression-tested; verify the updated app on the actual Mac and Windows desktops.
+2. Completed: the v0.1.0 Mac native prediction/progress and safe-stop test. Windows graphical workflow execution remains to be checked separately from builds and CLI tests.
 3. Measure realistic memory use before increasing patch sizes or training budgets.
-4. Integrate remaining workflows (raw preprocessing, TTA, ensembles, fine-tuning,
-   sampling/loss studies) with their distinct experiment identities.
-5. Review against the rubric when supplied; publish reviewed source and releases.
-   Signing/notarization and hosted CI still require actual execution.
+4. Portable TTA/ensemble/threshold, fine-tuning, augmentation and sampling/loss options
+   are implemented with separate identities and local synthetic tests. Run the expanded
+   synthetic suite on the actual M2 before marking those new MPS workflows verified.
+   Original raw preprocessing/analysis sources are archived; raw export is not newly certified.
+5. Review against the rubric when supplied. v0.1.0 source and app downloads are published;
+   new launcher versions require native rebuilding. Signing/notarization remains pending.
 
 Public repository: https://github.com/NurSharizan/isles-stroke-segmentation
 Reports and presentations belong to teammates. Existing scientific packages and

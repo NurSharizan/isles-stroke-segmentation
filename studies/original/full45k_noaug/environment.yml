@@ -1,0 +1,7 @@
+name: stroke_noaug_nodup45k_16gb
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+# Activate,then python install_environment.py. Install full MiKTeX/TeX Live separately for final PDF.

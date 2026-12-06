@@ -1,0 +1,48 @@
+{
+  "variant": "M_DWI_ADC",
+  "constructor": {
+    "in_channels": 2,
+    "n_channels": 32,
+    "n_classes": 2,
+    "kernel_sizes": [
+      1,
+      3,
+      5
+    ],
+    "strides": [
+      1,
+      1,
+      1
+    ],
+    "uniform_dec_channels": 32,
+    "deep_supervision": true,
+    "do_res": true,
+    "do_res_up_down": true,
+    "block_counts": [
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      3
+    ],
+    "norm_type": "group",
+    "dim": "3d",
+    "grn": false,
+    "checkpoint_style": "outside_block"
+  },
+  "parameters": 2167273,
+  "common": "common.json",
+  "note": "Original project M adapter without highest-resolution decoder",
+  "adaptation_modules_removed": [
+    "crrb0",
+    "up_0",
+    "dec_block_0",
+    "out_0"
+  ],
+  "native_output_heads": 4,
+  "primary_head_upsampling": "trilinear factor2 align_corners=False before window blending"
+}

@@ -1,0 +1,31 @@
+PACKAGE CONTENTS
+train.py / augment.py: unchanged v1 training and augmentation core from this
+conversation, adapted from the team's supplied train_augment.py, midterm.ipynb
+and midterm_augmented.ipynb. Core smoke and resume runs succeeded in the user's
+T4 Colab session; 45,000-step completion has not been demonstrated.
+
+augmentation_config.json: original shared augmentation policy.
+install_environment.py / requirements.txt: isolated local GPU environment.
+bootstrap_model.py: downloads the full authors' repository at pinned commit;
+architecture source is NOT embedded in this ZIP. Git and internet are required.
+check_gpu.py: real CUDA computation test.
+verify_data.py: hashes and optional decoded-array checks; no data modification.
+run_local.py: console logging and convenient smoke/full/resume launcher.
+summarize_run.py: CSV summary and rolling-average loss plot.
+predict_case.py: validation-case NIfTI prediction export on prepared/native grids.
+test_sampler.py / test_data_verifier.py: CPU regression tests with synthetic data.
+reference_split.json / reference_weights.json: project metadata, not new splits.
+START_HERE.txt: complete Windows and Linux setup/run instructions.
+EXPERIMENT_PROTOCOL.txt: scientific settings and comparison rules.
+TESTING.txt: verification performed and remaining local-machine checks.
+file_checksums.json: SHA256 of package files (except itself).
+
+CREDIT AND LICENSES
+Model: Rahman, Munir and Marculescu, EfficientMedNeXt, MICCAI 2025.
+https://github.com/SLDGroup/EfficientMedNeXt
+Keep the license/citation files from the cloned repository and respect its terms.
+Dataset: ISLES 2022, https://zenodo.org/records/7960856
+Dataset distribution/usage remains governed by its source terms.
+Retain team attribution for the supplied augmentation and training pilot code.
+The new wrapper/setup/verification/export scripts were prepared in this chat.
+No attribution changes are made to the upstream repository.

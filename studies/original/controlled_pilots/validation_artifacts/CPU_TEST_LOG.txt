@@ -1,0 +1,38 @@
+test_complete_factorial_report (test_analysis.AnalysisTests.test_complete_factorial_report) ... /tmp/project1_pilot_test_env/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:64: PyparsingDeprecationWarning: 'oneOf' deprecated - use 'one_of'
+  prop = Group((name + Suppress("=") + comma_separated(value)) | oneOf(_CONSTANTS))
+/tmp/project1_pilot_test_env/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85: PyparsingDeprecationWarning: 'parseString' deprecated - use 'parse_string'
+  parse = parser.parseString(pattern)
+/tmp/project1_pilot_test_env/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89: PyparsingDeprecationWarning: 'resetCache' deprecated - use 'reset_cache'
+  parser.resetCache()
+/tmp/project1_pilot_test_env/lib/python3.12/site-packages/matplotlib/_mathtext.py:45: PyparsingDeprecationWarning: 'enablePackrat' deprecated - use 'enable_packrat'
+  ParserElement.enablePackrat()
+In /tmp/project1_pilot_test_env/lib/python3.12/site-packages/matplotlib/mpl-data/stylelib/classic.mplstyle: 'parseString' deprecated - use 'parse_string'
+In /tmp/project1_pilot_test_env/lib/python3.12/site-packages/matplotlib/mpl-data/stylelib/classic.mplstyle: 'resetCache' deprecated - use 'reset_cache'
+ok
+test_all_eight_combinations (test_design.DesignTests.test_all_eight_combinations) ... ok
+test_26_connectivity_and_anisotropic_volume (test_metrics.MetricTests.test_26_connectivity_and_anisotropic_volume) ... ok
+test_component_matching (test_metrics.MetricTests.test_component_matching) ... ok
+test_grid_resampling_identity_and_outside (test_metrics.MetricTests.test_grid_resampling_identity_and_outside) ... ok
+test_hd95_physical_units_and_shear (test_metrics.MetricTests.test_hd95_physical_units_and_shear) ... ok
+test_identical_and_empty (test_metrics.MetricTests.test_identical_and_empty) ... ok
+test_invalid_labels (test_metrics.MetricTests.test_invalid_labels) ... ok
+test_merged_prediction_matches_official_rule (test_metrics.MetricTests.test_merged_prediction_matches_official_rule) ... ok
+test_official_isles_parity (test_metrics.MetricTests.test_official_isles_parity) ... ok
+test_one_empty_is_explicit (test_metrics.MetricTests.test_one_empty_is_explicit) ... ok
+test_real_architecture_forward_backward_and_state_roundtrip (test_model_cpu.ModelTests.test_real_architecture_forward_backward_and_state_roundtrip) ... /tmp/project1_pilot_test_env/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py:929: UserWarning: torch.utils.checkpoint: the use_reentrant parameter should be passed explicitly. In version 2.5 we will raise an exception if use_reentrant is not passed. use_reentrant=False is recommended, but if you need to preserve the current default behavior, you can pass use_reentrant=True. Refer to docs for more details on the differences between the two variants.
+  return fn(*args, **kwargs)
+ok
+test_controls_and_geometry (test_sampler.SamplerChecks.test_controls_and_geometry) ... ok
+test_replay_exclusions_and_empty (test_sampler.SamplerChecks.test_replay_exclusions_and_empty) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 16.143s
+
+OK
+Analysis written: /tmp/tmpm9p914f8/analysis/REPORT.md
+[1, 3, 5]
+[1, 1, 1] [2, 2, 2]
+[32, 32, 32, 32, 32]
+[1, 3, 5]
+[1, 1, 1] [2, 2, 2]
+[32, 32, 32, 32, 32]

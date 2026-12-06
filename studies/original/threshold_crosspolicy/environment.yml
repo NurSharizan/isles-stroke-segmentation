@@ -1,0 +1,7 @@
+name: isles_thresholds
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+# Activate,then python install_gpu.py. Preserve the same working CUDA environment for all passes.

@@ -1,0 +1,6 @@
+name: isles_c04
+channels: [conda-forge]
+dependencies:
+  - python=3.11.9
+  - pip
+# Activate, then run python install_gpu.py. Prefer existing baseline GPU environment.

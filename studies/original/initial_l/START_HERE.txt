@@ -1,0 +1,230 @@
+EFFICIENTMEDNEXT-L: LOCAL NVIDIA GPU HANDOFF
+=========================================
+
+Purpose
+Train the DWI+ADC EfficientMedNeXt-L for 45,000 successful optimizer updates.
+This handoff starts AFTER completed preprocessing and the frozen split.
+Training: 175 records. Validation: 25 records. Held-out test: 50 records.
+It is NOT a script to train on all 250 records. Test cases stay held out.
+
+WHAT TO SEND YOUR TEAMMATE
+1. This entire extracted EfficientMedNeXt_Local_GPU folder.
+2. The entire verified preprocessed_all folder (~2.64 GB of cached data).
+   Keep all 250 cases/*.npz files, cases/*.json, split.json,
+   training_sampling_weights.json, quality_summary.csv, summary.json,
+   COMPLETE.json, protocol.json, load_prepared.py and supporting evidence.
+3. No checkpoint is needed for a new local training run.
+   This package does not include MRI data or a trained checkpoint.
+   It downloads the authors' architecture repository at a pinned commit.
+
+Keep this local run separate from the ongoing Colab run. The trainer and
+augmenter are byte-for-byte copies of the v1 code used in Colab, but the new
+local Python/PyTorch environment is different. Do not use this environment to
+resume the existing Colab checkpoint: the trainer deliberately rejects an
+incompatible environment signature. Start this local run from scratch, or
+recreate the exact original environment if a future transfer is required.
+
+PREREQUISITES
+- Windows 10/11 x64 or Linux x86_64 with an NVIDIA CUDA-capable GPU.
+- Current driver supporting the installed CUDA 12.8 PyTorch wheel and that GPU.
+- Python 3.11 (64-bit) and Git installed and available in the terminal.
+- Internet for dependencies and the pinned GitHub architecture download.
+- Recommended: 16 GB or more system RAM; more helps full-volume validation.
+- Recommended: at least 15 GB free disk for environment, data and run outputs.
+- Project hardware target: 16-24 GB VRAM. The observed T4 smoke run used about
+  1.92 GiB allocated, but that is NOT a guarantee for all cases/hardware.
+- Keep data/runs on a local SSD, preferably outside OneDrive/cloud-sync folders.
+- Keep the machine awake while running. A stopped run resumes from last.pt.
+
+WINDOWS: BEGINNING-TO-END COMMANDS
+--------------------------------
+Open PowerShell. Extract this package, for example to:
+C:\stroke_project\EfficientMedNeXt_Local_GPU
+Copy the dataset to:
+C:\stroke_project\preprocessed_all
+
+1. Go into the package:
+
+Set-Location "C:\stroke_project\EfficientMedNeXt_Local_GPU"
+
+2. Check Python and Git:
+
+py -3.11 --version
+git --version
+nvidia-smi
+
+If Python or Git is missing, install it and reopen PowerShell.
+Official downloads: https://www.python.org/downloads/ and https://git-scm.com/downloads
+If nvidia-smi fails, resolve the NVIDIA driver installation before proceeding.
+
+3. Create an isolated environment; activation is not required:
+
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe install_environment.py
+
+The installer uses torch==2.8.0 from the official CUDA 12.8 wheel index,
+then installs the pinned requirements.txt. It must finish without errors.
+It does not change your other Python/Conda environments.
+A separate system CUDA toolkit is not part of these setup steps.
+Do not select a CPU-only PyTorch wheel.
+
+4. Download and verify the authors' architecture:
+
+.\.venv\Scripts\python.exe bootstrap_model.py
+
+It clones into EfficientMedNeXt and checks out:
+803f7efed9b728ac93ae4e0d8a2602501135241f
+Do not replace this with the newest GitHub branch during an experiment.
+The upstream code/license remain in that repository.
+
+5. Check CUDA computation:
+
+.\.venv\Scripts\python.exe check_gpu.py
+
+Expected: GPU details followed by PASS: CUDA convolution and backward pass.
+A visible GPU name alone is insufficient; the real CUDA operation must pass.
+
+6. Verify all data, then run CPU regression checks:
+
+.\.venv\Scripts\python.exe verify_data.py --data ".\preprocessed_all" --report "checks\data_verification.json"
+.\.venv\Scripts\python.exe test_sampler.py
+.\.venv\Scripts\python.exe test_data_verifier.py
+
+The data verifier reads each case; it does not rewrite raw/prepared data.
+Expected: 250 verified records; split 175/25/50; training weight sum 174.0.
+An empty supplied mask is not a clinical diagnosis of no stroke.
+
+7. Run the AUGMENTED smoke test (10 updates, two validation cases):
+
+.\.venv\Scripts\python.exe run_local.py --data ".\preprocessed_all" --stage smoke --augmentation on
+
+Expected: PASS: 10 optimizer steps completed.
+Outputs: runs\L_on_seed2026_smoke
+Near-zero Dice after ten steps is not grounds to conclude the model failed.
+
+8. Verify checkpoint resumption (continue smoke from 10 to 20 updates):
+
+.\.venv\Scripts\python.exe run_local.py --data ".\preprocessed_all" --stage smoke --augmentation on --steps 20 --resume
+
+Expected: starting at step 10, then PASS at step 20.
+Do not use the smoke checkpoint to initialize the main comparison.
+
+9. Start the FULL augmented run from scratch:
+
+.\.venv\Scripts\python.exe run_local.py --data ".\preprocessed_all" --stage full --augmentation on
+
+This means 45,000 successful optimizer updates, microbatch 1, accumulation 2.
+Validation every 500 updates uses all 25 validation cases. Checkpoint saving
+occurs every 100 updates and after validation. Test data are never evaluated.
+Outputs: runs\L_on_seed2026
+Console output is also saved in console_logs.
+Never run two processes writing the same run folder.
+
+Optional: first stop at 1,000 updates with --steps 1000, inspect results, then
+extend to the full budget using the resume command below. No changes to the
+validation interval or experiment settings are needed.
+
+10. After interruption (or a 1,000-step pilot), resume toward 45,000 total:
+
+.\.venv\Scripts\python.exe run_local.py --data "C:\stroke_project\preprocessed_all" --stage full --augmentation on --resume
+
+45,000 means TOTAL updates including those restored, not 45,000 extra updates.
+Uncheckpointed updates after an interruption may be replayed. Do not edit the
+config/code or upgrade dependencies between start and resume.
+Only load trusted project-created checkpoints; they contain Python RNG objects.
+
+11. Inspect numerical results and graphs while idle or after completion:
+
+.\.venv\Scripts\python.exe summarize_run.py --run "runs\L_on_seed2026"
+
+Open runs\L_on_seed2026\progress_curves.png and the CSV files. This script uses
+the most recent saved logs. Individual losses fluctuate because patches vary.
+Checkpoint selection uses validation Dice, not minimum training loss.
+
+12. Export a validation-case prediction from the best checkpoint:
+
+.\.venv\Scripts\python.exe predict_case.py --data "C:\stroke_project\preprocessed_all" --repo "EfficientMedNeXt" --checkpoint "runs\L_on_seed2026\best.pt" --case sub-strokecase0020 --out "predictions\L_on_seed2026"
+
+Outputs include prepared-grid and native-mask-grid binary NIfTI predictions.
+This is an inference export, NOT the official ISLES evaluation suite.
+Do not use --allow-test until experimental/model-selection choices are frozen.
+
+13. Return results to the project owner:
+Send runs\L_on_seed2026, console_logs for that run, checks\data_verification.json,
+and the exact code package. Include BOTH best.pt and last.pt, config.json,
+environment.txt, training_loss.csv, validation_history.csv, per-case validation
+CSVs, sample_log.csv, completed.json and plots. Do not send only screenshots.
+Full completion should say successful_optimizer_steps: 45000. A completed.json
+from a shorter requested budget does not mean the 45,000-step run is complete.
+
+LINUX EQUIVALENT
+----------------
+From the extracted package directory:
+
+python3.11 -m venv .venv
+.venv/bin/python install_environment.py
+.venv/bin/python bootstrap_model.py
+.venv/bin/python check_gpu.py
+.venv/bin/python verify_data.py --data /absolute/path/preprocessed_all --report checks/data_verification.json
+.venv/bin/python test_sampler.py
+.venv/bin/python test_data_verifier.py
+.venv/bin/python run_local.py --data /absolute/path/preprocessed_all --stage smoke --augmentation on
+.venv/bin/python run_local.py --data /absolute/path/preprocessed_all --stage smoke --augmentation on --steps 20 --resume
+.venv/bin/python run_local.py --data /absolute/path/preprocessed_all --stage full --augmentation on
+
+For interrupted full training, repeat the final command with --resume.
+For long remote runs, use a persistent terminal/session manager.
+
+TROUBLESHOOTING
+---------------
+- Folder missing: --data must point directly to the folder containing cases,
+  split.json and COMPLETE.json, not one folder above it.
+- CUDA unavailable/no kernel image: check installed GPU driver, torch CUDA build
+  and GPU support. Do not proceed on CPU or silently change experimental setup.
+- Out of GPU memory: close other GPU jobs and rerun smoke. Already uses one
+  patch at a time plus checkpointing. Do not shrink patches without documenting
+  a protocol change. Send complete error, GPU name and memory report.
+- System RAM exhausted: full-volume validation accumulates on CPU. Close other
+  applications; check available RAM and the failing case.
+- Run folder not empty: use --resume for the same run, or an explicitly new
+  --run path for a new experiment. Do not delete good checkpoints to rerun.
+- Signature mismatch: code/config/dependency versions or data metadata changed.
+  Restore the original experiment environment or start a new run. Do not bypass
+  the check. This is why Colab-to-local resumption is not assumed.
+- Occasional AMP overflow: the numerical scale is reduced and that update is
+  skipped. Only successful updates count; repeated consecutive failures stop.
+- torch checkpoint warning: comes from the pinned upstream model. It does not
+  invalidate a successful smoke run; do not change checkpoint semantics mid-run.
+- Dice 0 for a case: no or negligible overlap, not necessarily a runtime error.
+  Keep that case in the mean. Empty reference uses the stated metric convention.
+- Long gaps at step 500,1000,...: full-volume validation is running.
+- Console closed/reboot/sleep: rerun with --resume after checking files.
+
+EXPECTED DURATION
+-----------------
+Observed Colab T4 training updates were around four seconds, so 45,000 updates
+alone would be around 50 hours at that speed; validation and saving add time.
+The teammate's actual GPU/CPU/disk speed may differ substantially. Use measured
+local seconds/update; do not assume the full run will fit into an hour.
+
+ENVIRONMENT AND COMPARABILITY
+----------------------------
+The local setup is Python 3.11, torch 2.8.0 (CUDA 12.8), MONAI 1.5.1 with pinned
+supporting packages. This is a deliberately separate local environment from
+Colab's reported torch 2.11.0+cu130. Same seed does not guarantee identical
+results across software versions/GPUs. For the final architecture/augmentation
+comparisons, keep environment, data split, sampling, budget and validation
+cadence consistent within the comparison. Record the generated environment.txt.
+
+The official PyTorch installation archive documents the 2.8.0 CUDA 12.8 wheels
+for Linux/Windows: https://pytorch.org/get-started/previous-versions/
+MONAI 1.5.1 release notes list PyTorch 2.7/2.8 support:
+https://github.com/Project-MONAI/MONAI/releases
+CUDA/driver selection reference: https://pytorch.org/get-started/locally/
+
+SCOPE
+-----
+This is a complete L DWI+ADC training/validation/inference handoff from already
+prepared data. It is not the complete final research submission: official
+lesion-wise F1, HD95, volume/count errors, efficiency profiling, M/SegResNet,
+DWI-only and augmentation-search experiments are separate next stages.

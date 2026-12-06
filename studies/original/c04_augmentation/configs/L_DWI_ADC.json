@@ -1,0 +1,40 @@
+{
+  "variant": "L_DWI_ADC",
+  "constructor": {
+    "in_channels": 2,
+    "n_channels": 32,
+    "n_classes": 2,
+    "kernel_sizes": [
+      1,
+      3,
+      5
+    ],
+    "strides": [
+      1,
+      1,
+      1
+    ],
+    "uniform_dec_channels": 32,
+    "deep_supervision": true,
+    "do_res": true,
+    "do_res_up_down": true,
+    "block_counts": [
+      3,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      3
+    ],
+    "norm_type": "group",
+    "dim": "3d",
+    "grn": false,
+    "checkpoint_style": "outside_block"
+  },
+  "parameters": 2193675,
+  "common": "common.json",
+  "note": ""
+}

@@ -1,0 +1,38 @@
+{
+  "variant": "SegResNet_DWI_ADC",
+  "constructor": {
+    "spatial_dims": 3,
+    "init_filters": 32,
+    "in_channels": 2,
+    "out_channels": 2,
+    "dropout_prob": null,
+    "act": [
+      "RELU",
+      {
+        "inplace": true
+      }
+    ],
+    "norm": [
+      "GROUP",
+      {
+        "num_groups": 8
+      }
+    ],
+    "use_conv_final": true,
+    "blocks_down": [
+      1,
+      2,
+      2,
+      4
+    ],
+    "blocks_up": [
+      1,
+      1,
+      1
+    ],
+    "upsample_mode": "nontrainable"
+  },
+  "parameters": 18796866,
+  "common": "common.json",
+  "note": ""
+}

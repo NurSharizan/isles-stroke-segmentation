@@ -1,0 +1,8 @@
+{
+  "commit": "803f7efed9b728ac93ae4e0d8a2602501135241f",
+  "files": {
+    "EfficientMedNext.py": "49f63203d3ccc7969ef7132b0c61e7d7f9d331d29697a46f7bd479e2e4f58ed7",
+    "EfficientMedNext_Full.py": "af4cad4444c00d202f27978a585f997b36b2c9c0008db8c3f164228bd5e433fb",
+    "efficient_mednext_blocks.py": "9e320346690d325a69a2545fcc3b28875c8dd614d2c1756910c78c23bd312973"
+  }
+}

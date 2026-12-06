@@ -20,6 +20,10 @@ def make_command(values):
     action=v['action']
     if action not in ('train','predict','evaluate','freeze'): raise ValueError('Unknown workflow.')
     args=[str(python),'-u',str(root/'portable.py'),action,'--device',v['device'],'--patch',v['patch'],'--out',str(Path(v['out']).expanduser().resolve())]
+    if v.get('study_options','').strip():
+        option_path=Path(v['study_options']).expanduser().resolve()
+        if not option_path.is_file(): raise ValueError('Choose an existing study/recipe JSON.')
+        args += ['--study-config' if action=='train' else '--recipe',str(option_path)]
     if action!='predict':
         if not (Path(v['data']).expanduser()/'split.json').is_file(): raise ValueError('Prepared dataset must contain split.json.')
         args += ['--data',str(Path(v['data']).expanduser().resolve())]
@@ -71,6 +75,7 @@ def main():
         ttk.Combobox(row,textvariable=fields[key],values=values,state='readonly').pack(side='left')
     entry('data','Prepared dataset',''); entry('checkpoint','Checkpoint (.pt)','','file')
     entry('input','Prepared input (.npz)','','file'); entry('freeze','Frozen test protocol','','file')
+    entry('study_options','Study / recipe JSON (optional)','','file')
     entry('out','Output folder',str(Path.home()/'isles_portable_run'))
     row=ttk.Frame(panel);row.pack(fill='x',pady=2);rows['steps']=row
     ttk.Label(row,text='Requested updates',width=23).pack(side='left');fields['steps']=tk.StringVar(value='10')
@@ -90,8 +95,8 @@ def main():
             for widget in widgets:
                 if isinstance(widget,ttk.Combobox):widget.configure(state='readonly' if on else 'disabled')
                 elif not isinstance(widget,ttk.Label):widget.configure(state='normal' if on else 'disabled')
-        hint.set({'train':'No augmentation; both duplicates excluded. Pause saves after an update, or stops validation between windows. Pending validation restarts on resume.',
-                  'predict':'Input is a normalized prepared two-channel NPZ. Prediction does not read reference masks. The checkpoint supplies the model architecture.',
+        hint.set({'train':'Default: no augmentation, duplicates excluded. Optional study JSON sets fine-tuning, augmentation or sampling/loss options. Pause preserves progress.',
+                  'predict':'Prepared two-channel NPZ. Optional recipe JSON enables TTA, ensembles and thresholds. One model runs at a time. Reference masks are not read.',
                   'evaluate':'Validation is the default. Test evaluation requires a matching frozen protocol. Output includes native and prepared metrics.',
                   'freeze':'Freeze the chosen checkpoint and inference settings after reviewing validation. This does not open test arrays.'}[action])
     fields['action'].trace_add('write',refresh);fields['split'].trace_add('write',refresh);refresh()

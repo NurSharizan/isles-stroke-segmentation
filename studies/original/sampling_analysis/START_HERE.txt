@@ -1,0 +1,19 @@
+1. Extract the ZIP and open README.md.
+2. Use the working NVIDIA GPU environment; native BF16 is required.
+3. Edit paths.json: original prepared cache, NEW full45k results, new output, and NEW A-D results.
+4. python verify_package.py
+5. python run_all.py --stage tests
+6. python run_all.py --config paths.json --stage analyses
+7. python run_all.py --config paths.json --stage screen-preflight
+8. python run_all.py --config paths.json --stage screen-smoke
+9. python run_all.py --config paths.json --stage screen-train
+10. python run_all.py --config paths.json --stage screen-freeze
+11. python run_all.py --config paths.json --stage screen-test
+12. python run_all.py --config paths.json --stage audit
+13. python run_all.py --config paths.json --stage export
+
+Screening =24000 additional updates, two sampling seeds, four conditions.
+The independent augmentation/duplicate45k factorial is OPTIONAL,180000 updates.
+It is not automatically launched. See README before deciding to run it.
+All new scientific GPU work is BF16 forward with FP32 loss/optimizer.
+No automatic FP16 or FP32-forward fallback. Rerun the same command to resume.

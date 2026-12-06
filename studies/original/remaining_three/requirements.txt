@@ -1,0 +1,7 @@
+# Install torch separately with install_environment.py (CUDA 12.8 build).
+numpy==1.26.4
+scipy==1.14.1
+monai==1.5.1
+matplotlib==3.9.2
+einops==0.8.1
+nibabel==5.3.2

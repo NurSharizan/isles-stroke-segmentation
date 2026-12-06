@@ -1,0 +1,7 @@
+name: isles_new_tta_ensemble
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+# Activate then python install_gpu.py; preserve a working CUDA environment.

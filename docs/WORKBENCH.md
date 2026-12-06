@@ -11,8 +11,9 @@ All parameters are recorded in config.json. Training uses two microbatches per u
 
 This is a **new configuration**, not the original CUDA/BF16 experiment. A smaller
 patch changes context and sampling acceptance. Do not mix scores with earlier runs
-without declaring these differences. This release does not yet integrate TTA,
-ensembles, threshold searches, fine-tuning arms, or raw MRI preprocessing.
+without declaring these differences. Portable options for TTA, ensembles,
+thresholds, fine-tuning and sampling/loss are described in [STUDIES.md](STUDIES.md).
+Raw preprocessing sources are archived, but are not a GUI workflow.
 
 ## Install this update on the Mac
 

@@ -74,13 +74,15 @@ def restore_rng(r, device):
 
 def source_identity():
     files=[ROOT/'portable.py', ROOT/'device_check.py']
+    files += [ROOT/'study_options.py',ROOT/'study.py']
+    files += [f for f in (ROOT/'studies'/'original').rglob('*') if f.is_file() and f.suffix in ('.py','.json')]
     files += [p for p in (ROOT/'reference_core').rglob('*') if p.is_file() and p.suffix in ('.py','.json')]
     return {p.relative_to(ROOT).as_posix():sha(p) for p in sorted(files)}
 
 
 def output_outside_inputs(out, data=None):
     out=Path(out).resolve()
-    protected=[ROOT/'reference_core']
+    protected=[ROOT/'reference_core',ROOT/'studies']
     if data is not None: protected.append(Path(data).resolve())
     for path in protected:
         if out==path or path in out.parents or out in path.parents:
@@ -155,10 +157,10 @@ def save_mask(path, mask, affine):
     nib.save(image,path)
 
 
-def evaluate_model(base, variant, data, ids, device, patch, out=None, predictions=False, stop_path=None):
+def evaluate_model(base, variant, data, ids, device, patch, out=None, predictions=False, stop_path=None, recipe=None):
     from models import InferenceAdapter
-    old=base.training; cp=getattr(base,'outside_block_checkpointing',None)
-    model=InferenceAdapter(base,variant).eval()
+    old=base.training if base is not None else False; cp=getattr(base,'outside_block_checkpointing',None)
+    model=InferenceAdapter(base,variant).eval() if base is not None else None
     tables={'prepared':[], 'native':[]}; lesions={'prepared':[], 'native':[]}
     try:
         for i,cid in enumerate(ids,1):
@@ -167,10 +169,14 @@ def evaluate_model(base, variant, data, ids, device, patch, out=None, prediction
             with np.load(Path(data)/'cases'/f'{cid}.npz',allow_pickle=False) as z:
                 image=z['image']; truth=z['mask']; affine=z['affine']
                 native=z['original_mask']; native_affine=z['original_mask_affine']
-            values=margin(model,image,device,patch,stop_path,label=f'Case {i}/{len(ids)} {cid}')
-            check_stop(stop_path)
-            print(f'Case {i}/{len(ids)} {cid}: mapping prediction to native space.',flush=True)
-            masks={'prepared':values>0,'native':to_native(values,affine,native.shape,native_affine)}
+            if recipe is not None:
+                from study_options import recipe_masks
+                masks=recipe_masks(recipe,image,affine,device,patch,stop_path,native.shape,native_affine)
+            else:
+                values=margin(model,image,device,patch,stop_path,label=f'Case {i}/{len(ids)} {cid}')
+                check_stop(stop_path)
+                print(f'Case {i}/{len(ids)} {cid}: mapping prediction to native space.',flush=True)
+                masks={'prepared':values>0,'native':to_native(values,affine,native.shape,native_affine)}
             for grid,target,a in [('prepared',truth,affine),('native',native,native_affine)]:
                 check_stop(stop_path)
                 print(f'Case {i}/{len(ids)} {cid}: computing {grid} metrics.',flush=True)
@@ -191,26 +197,33 @@ def evaluate_model(base, variant, data, ids, device, patch, out=None, prediction
         return summary
     finally:
         if cp is not None: base.outside_block_checkpointing=cp
-        base.train(old)
+        if base is not None: base.train(old)
 
 
 def train(a):
     import torch
     from models import build_base, channels
-    from objective import loss_fn
+    from study_options import training_options,add_dropout,component_sampler,loss_fn,augmentation_config
+    study=training_options(getattr(a,'study_config',None),a.variant)
     device=runtime(a.device); out=output_outside_inputs(a.out,a.data)
     if not a.resume and out.exists() and any(out.iterdir()):
         raise ValueError('Use a new empty run folder, or explicitly resume.')
     record=verify_data(a.data,('train','val'))
     split=read_json(a.data/'split.json')
     cfg=read_json(ROOT/'reference_core/configs/common.json')
-    aug=read_json(ROOT/'reference_core/augmentation_config.json'); aug['patch_size']=[a.patch]*3
-    train_ids=[cid for cid in split['train'] if cid not in DUPLICATES]
+    cfg['optimizer'].update(learning_rate=study['learning_rate'],weight_decay=study['weight_decay'])
+    cfg['loss'].update(kind=study['loss'],alpha_fp=study['alpha_fp'],beta_fn=study['beta_fn'])
+    aug=augmentation_config(study,a.patch)
+    excluded=[] if study['keep_duplicates'] else list(DUPLICATES)
+    if study['remove_empty']: excluded+=['sub-strokecase0150','sub-strokecase0170']
+    train_ids=[cid for cid in split['train'] if cid not in excluded]
+    public_study=copy.deepcopy(study)
+    public_study['initial_checkpoint']=sha(study['initial_checkpoint']) if study['initial_checkpoint'] else None
     val_ids=split['val'][:1] if a.smoke else split['val']
     protocol=dict(format='isles-portable-v1',variant=a.variant,precision='fp32',device=device,
         patch=a.patch,steps=a.steps,seed=a.seed,validation_interval=a.validation_interval,
-        checkpoint_interval=a.checkpoint_interval,smoke=a.smoke,augmentation=False,
-        excluded_ids=DUPLICATES,train_ids=train_ids,validation_ids=val_ids,
+        checkpoint_interval=a.checkpoint_interval,smoke=a.smoke,augmentation=study['augmentation'],study=public_study,
+        excluded_ids=excluded,train_ids=train_ids,validation_ids=val_ids,
         optimizer=cfg['optimizer'],loss=cfg['loss'],sampling=aug,effective_batch_size=2,
         data_fingerprint=record['fingerprint'],sources=source_identity(),
         runtime=dict(torch=str(torch.__version__),python=platform.python_version(),os=platform.system(),
@@ -219,18 +232,27 @@ def train(a):
     signature=digest(protocol)
     with claim_output(out,a.resume):
         random.seed(a.seed); np.random.seed(a.seed); torch.manual_seed(a.seed)
-        sampler=PortableSampler(a.data,aug,a.seed,False,DUPLICATES)
-        model=build_base(a.variant,checkpointing=True).to(device)
+        sampler_class=component_sampler(PortableSampler) if study['component_first'] else PortableSampler
+        sampler=sampler_class(a.data,aug,a.seed,study['augmentation'],excluded,
+            **({'component_first':True} if study['component_first'] else {}))
+        sampler.counter=study['sampler_start_counter']
+        model=add_dropout(build_base(a.variant,checkpointing=True),study['dropout']).to(device)
+        if study['initial_checkpoint'] and not a.resume:
+            initial=torch_load(study['initial_checkpoint'])
+            if initial.get('variant',a.variant)!=a.variant: raise ValueError('Initial checkpoint variant differs.')
+            model.load_state_dict(initial['model'],strict=True)
+            del initial
         o=cfg['optimizer']
         optimizer=torch.optim.AdamW(model.parameters(),lr=o['learning_rate'],weight_decay=o['weight_decay'],
             betas=tuple(o['betas']),eps=o['eps'],amsgrad=o['amsgrad'])
-        state=dict(step=0,best=-1.,best_file=None,losses=[],validation=[],samples=[],pending_validation=None)
+        state=dict(step=0,best=-1.,best_file=None,losses=[],validation=[],samples=[],
+                   pending_validation=0 if study['initial_checkpoint'] else None)
         if a.resume:
             payload=torch_load(out/'last.pt')
             if payload['signature']!=signature: raise ValueError('Resume configuration/data/software/source changed. Use a new run.')
             model.load_state_dict(payload['model'],strict=True); optimizer.load_state_dict(payload['optimizer'])
             state=payload['state']; sampler.counter=payload['sampler_counter']; restore_rng(payload['rng'],device)
-            if sampler.counter!=state['step']*2: raise ValueError('Invalid sampler counter in checkpoint.')
+            if sampler.counter!=study['sampler_start_counter']+state['step']*2: raise ValueError('Invalid sampler counter in checkpoint.')
             if state['best_file']:
                 if sha(out/state['best_file']) != state['best_sha256']: raise ValueError('Best checkpoint changed.')
                 shutil.copyfile(out/state['best_file'],out/'best.pt')
@@ -325,9 +347,12 @@ def train(a):
         write_json(out/'run_status.json',dict(status='complete',step=state['step'],pending_validation=None))
 
 
-def load_model(checkpoint,device):
+def load_model(checkpoint,device,variant_hint=None):
     from models import build_base
     payload=torch_load(checkpoint)
+    if variant_hint and payload.get('variant',variant_hint)!=variant_hint:
+        raise ValueError('Checkpoint variant disagrees with the explicitly supplied variant.')
+    if 'variant' not in payload and variant_hint: payload['variant']=variant_hint
     if payload.get('variant') not in VARIANTS or 'model' not in payload:
         raise ValueError('Expected checkpoint with variant and model state. No architecture guessing.')
     model=build_base(payload['variant'],checkpointing=False)
@@ -336,10 +361,16 @@ def load_model(checkpoint,device):
 
 
 def inference_identity(a,device):
-    return dict(checkpoint_sha256=sha(a.checkpoint),device=device,precision='fp32',patch=a.patch,
+    from study_options import recipe,recipe_identity
+    chosen=recipe(getattr(a,'recipe',None),a.checkpoint)
+    identity=dict(checkpoint_sha256=sha(a.checkpoint),device=device,precision='fp32',patch=a.patch,
         overlap=.5,blend='gaussian',threshold='foreground minus background logit > 0',
         sources=source_identity(),torch=__import__('torch').__version__,os=platform.system(),
         original_experiment_reproduction=False)
+    if chosen is not None:
+        identity['recipe']=recipe_identity(chosen)
+        identity['threshold']='mean foreground probability > '+str(chosen['threshold'])
+    return identity
 
 
 @contextlib.contextmanager
@@ -361,20 +392,28 @@ def inference_output(out):
 
 def predict(a):
     from models import InferenceAdapter
+    from study_options import recipe,recipe_masks
     device=runtime(a.device); out=output_outside_inputs(a.out,a.input)
     if out.exists() and any(out.iterdir()): raise ValueError('Prediction output must be new or empty.')
+    identity=inference_identity(a,device)
     with inference_output(out) as stop_path:
-        model,variant=load_model(a.checkpoint,device)
+        chosen=recipe(getattr(a,'recipe',None),a.checkpoint)
+        if chosen is None: model,variant=load_model(a.checkpoint,device)
+        else: variant='recipe'
         with np.load(a.input,allow_pickle=False) as z: image=z['image']; affine=validate_affine(z['affine'])
         if image.ndim!=4 or image.shape[0]!=2 or not np.isfinite(image).all():
             raise ValueError('Expected normalized prepared DWI+ADC image shaped (2,X,Y,Z).')
         if not np.allclose(affine[:3,:3].T@affine[:3,:3],np.eye(3),atol=1e-3,rtol=0):
             raise ValueError('Input must use the prepared orthonormal 1 mm grid.')
-        values=margin(InferenceAdapter(model,variant).eval(),image,device,a.patch,stop_path)
+        if chosen is None:
+            values=margin(InferenceAdapter(model,variant).eval(),image,device,a.patch,stop_path)
+            mask=values>0
+        else: mask=recipe_masks(chosen,image,affine,device,a.patch,stop_path)['prepared']
         check_stop(stop_path)
+        if inference_identity(a,device)!=identity: raise ValueError('Inference source, recipe or checkpoint changed during prediction.')
         print('Inference finished; saving prepared prediction.',flush=True)
-        save_mask(out/'prepared_prediction.nii.gz',values>0,affine)
-        write_json(out/'prediction.json',dict(inference_identity(a,device),variant=variant,input_sha256=sha(a.input),
+        save_mask(out/'prepared_prediction.nii.gz',mask,affine)
+        write_json(out/'prediction.json',dict(identity,variant=variant,input_sha256=sha(a.input),
             grid='prepared',labels_read=False,prediction_sha256=sha(out/'prepared_prediction.nii.gz')))
         print('Prediction saved:',out,flush=True)
 
@@ -404,9 +443,15 @@ def evaluate(a):
     if out.exists() and any(out.iterdir()): raise ValueError('Evaluation output must be new or empty.')
     record=verify_data(a.data,(a.split,))
     with inference_output(out) as stop_path:
-        model,variant=load_model(a.checkpoint,device)
-        summary=evaluate_model(model,variant,a.data,record['ids'],device,a.patch,out,a.save_predictions,stop_path=stop_path)
-        write_json(out/'evaluation.json',dict(identity,variant=variant,split=a.split,data_fingerprint=record['fingerprint'],status='complete'))
+        from study_options import recipe
+        chosen=recipe(getattr(a,'recipe',None),a.checkpoint)
+        if chosen is None: model,variant=load_model(a.checkpoint,device)
+        else: model,variant=None,'recipe'
+        summary=evaluate_model(model,variant,a.data,record['ids'],device,a.patch,out,a.save_predictions,
+                               stop_path=stop_path,**({'recipe':chosen} if chosen is not None else {}))
+        if inference_identity(a,device)!=identity: raise ValueError('Inference source, recipe or checkpoint changed during evaluation.')
+        artifacts={f.name:sha(f) for f in sorted(out.iterdir()) if f.suffix=='.csv' or f.name=='summary.json'}
+        write_json(out/'evaluation.json',dict(identity,variant=variant,split=a.split,data_fingerprint=record['fingerprint'],status='complete',artifacts=artifacts))
         rows=['# Portable evaluation','',f'Model: {variant}; split: {a.split}; FP32; patch: {a.patch}.',
               '','This is a separately declared portable inference configuration.','',
               '| Grid | Mean Dice | Mean lesion F1 | Cases |','|---|---:|---:|---:|']
@@ -424,9 +469,12 @@ def parser():
         s.add_argument('--patch',type=int,choices=[32,48,64,96],default=32)
         s.add_argument('--out',type=Path,required=True)
         if action!='predict': s.add_argument('--data',type=Path,required=True)
-        if action!='train': s.add_argument('--checkpoint',type=Path,required=True)
+        if action!='train':
+            s.add_argument('--checkpoint',type=Path,required=True)
+            s.add_argument('--recipe',type=Path,help='Optional TTA/ensemble/threshold recipe JSON.')
         if action=='predict': s.add_argument('--input',type=Path,required=True)
         if action=='train':
+            s.add_argument('--study-config',type=Path,help='Optional portable training-study JSON.')
             s.add_argument('--variant',choices=VARIANTS,default='L_DWI_ADC')
             s.add_argument('--steps',type=int,default=10); s.add_argument('--seed',type=int,default=2026)
             s.add_argument('--validation-interval',type=int,default=500)

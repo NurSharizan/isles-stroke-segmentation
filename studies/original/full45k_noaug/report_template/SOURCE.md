@@ -1,0 +1,1 @@
+IEEEtran.cls version 1.8b, downloaded unchanged from https://mirrors.ctan.org/macros/latex/contrib/IEEEtran/IEEEtran.cls . Original copyright and LPPL notices retained. This is the actual IEEEtran conference class, not an imitation Word/PDF layout.

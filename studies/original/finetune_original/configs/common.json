@@ -1,0 +1,121 @@
+{
+  "protocol_version": 1,
+  "seed": 2026,
+  "optimizer_steps": 45000,
+  "validation_interval": 500,
+  "checkpoint_interval": 100,
+  "effective_batch_size": 2,
+  "microbatch_size": 1,
+  "precision": "bf16",
+  "optimizer": {
+    "name": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.08,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "eps": 1e-08,
+    "amsgrad": false
+  },
+  "learning_rate_schedule": "constant",
+  "loss": {
+    "dice_weight": 1.0,
+    "cross_entropy_weight": 1.0,
+    "foreground_class": 1,
+    "dice_smoothing": 1e-05,
+    "batch_reduction": "mean of per-sample foreground Dice",
+    "deep_supervision_weights_L": [
+      0.5161290322580645,
+      0.25806451612903225,
+      0.12903225806451613,
+      0.06451612903225806,
+      0.03225806451612903
+    ],
+    "deep_supervision_weights_M": [
+      0.5333333333333333,
+      0.26666666666666666,
+      0.13333333333333333,
+      0.06666666666666667
+    ]
+  },
+  "data_policy": {
+    "keep_duplicates": true,
+    "duplicate_ids": [
+      "sub-strokecase0090",
+      "sub-strokecase0169"
+    ],
+    "duplicate_sampling_weight_each": 0.5,
+    "keep_empty_masks": true,
+    "empty_train_ids": [
+      "sub-strokecase0150",
+      "sub-strokecase0170"
+    ],
+    "empty_validation_id": "sub-strokecase0151",
+    "n_train": 175,
+    "n_val": 25,
+    "n_test": 50
+  },
+  "spatial": {
+    "spacing_mm": [
+      1,
+      1,
+      1
+    ],
+    "patch_size": [
+      96,
+      96,
+      96
+    ],
+    "reference": "DWI directions and origin",
+    "image_order": 1,
+    "mask_order": 0,
+    "normalization": "separate modality z-score over nonzero resampled image voxels"
+  },
+  "evaluation": {
+    "window": [
+      96,
+      96,
+      96
+    ],
+    "window_batch_size": 1,
+    "overlap": 0.5,
+    "blend": "gaussian",
+    "primary_grid": "native",
+    "secondary_grid": "prepared",
+    "threshold": "foreground minus background logit > 0",
+    "test_time_augmentation": false,
+    "remove_components": false,
+    "warmup_patches": 2,
+    "hd95": "max of directed 95th-percentile 6-neighbour surface distances in physical mm",
+    "hd95_both_empty": 0,
+    "hd95_one_empty": "undefined; coverage and separate grid-diagonal penalized sensitivity score",
+    "lesion_connectivity": 26,
+    "lesion_matching": "official ISLES any-overlap; not one-to-one matching",
+    "dice_f1_both_empty": 1,
+    "small_case_total_volume_ml": [
+      0,
+      1
+    ],
+    "medium_case_total_volume_ml": [
+      1,
+      10
+    ],
+    "large_case_total_volume_ml_gt": 10,
+    "small_component_volume_ml_le": 1,
+    "qualitative_selection": "fixed reference-only cohorts, same cases for every model"
+  },
+  "numerical": {
+    "cudnn_benchmark": false,
+    "cudnn_deterministic": true,
+    "allow_tf32": false,
+    "initial_grad_scaler": 1024.0,
+    "max_consecutive_overflows": 20,
+    "cpu_threads": 4
+  },
+  "sampling": {
+    "train_patients_weighted": true,
+    "augmentation": "augmentation_config.json",
+    "excluded_ids": []
+  }
+}

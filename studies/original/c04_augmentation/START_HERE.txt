@@ -1,0 +1,30 @@
+ONE NEW FROM-SCRATCH L DWI+ADC MODEL,45,000 UPDATES
+Augmentation ON; BOTH duplicates excluded; supplied empty masks retained.
+BF16 ONLY. Use the same working16GB GPU environment as the prior noaug run.
+
+1. Extract the whole ZIP and activate that environment.
+2. Edit prepared_data and output in paths.json. Output must be new/external.
+3. Run these commands in order:
+
+python verify_package.py
+python run_c04.py --stage tests
+python run_c04.py --stage check
+python run_c04.py --stage preview
+python run_c04.py --stage train
+python run_c04.py --stage freeze
+python run_c04.py --stage test
+python run_c04.py --stage analyze
+python run_c04.py --stage audit
+python run_c04.py --stage export
+
+Training includes25-patient validation export automatically. If that export was
+interrupted: python run_c04.py --stage validate
+
+Same command resumes from last.pt. Never use a previous results directory.
+The bundled baseline checkpoint is evaluation-only; NEW training starts randomly.
+No need to download another checkpoint. Use original complete preprocessed_all.
+
+Share ISLES_C04_AUG_NODUP_L_45K_RESULTS.zip from your output folder.
+Read README.md for environment matching,exact augmentation,metrics,recovery,
+strict test gate,and the distinction between native reporting/prepared selection.
+An80% Dice score or an improvement is NOT guaranteed.

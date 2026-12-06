@@ -1,0 +1,8 @@
+name: isles_finetune
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+# Then activate this environment and run python install_gpu.py.
+# Preserve an already working CUDA PyTorch installation when possible.

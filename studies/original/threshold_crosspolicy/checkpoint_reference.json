@@ -1,0 +1,30 @@
+{
+  "N": {
+    "filename": "models/N_noaug_best.pt",
+    "sha256": "efb23aebc321b2c2144e1e46a97aee348d75d157244d053e053c6f286333bc5d",
+    "parameters": 2193675,
+    "variant": "L_DWI_ADC",
+    "dropout": 0.0,
+    "policy": "no augmentation; duplicate pair excluded;173 active training records; empty masks retained",
+    "original_selected_step": 33500,
+    "additional_selected_step": null
+  },
+  "C": {
+    "filename": "models/C_augmented_finetuned_best.pt",
+    "sha256": "0b56b704013ca8c9fb884a6d467edc8e1fa7caedcc19f0a33c08b771ca8259bf",
+    "parameters": 2193675,
+    "variant": "L_DWI_ADC",
+    "dropout": 0.1,
+    "policy": "original augmentation; duplicate pair retained with0.5 weights;175 training records; empty masks retained",
+    "original_selected_step": 28000,
+    "additional_selected_step": 1000
+  },
+  "metadata_hashes": {
+    "split.json": "117e09d1f53bd33cd56d59c4770ebb26cdac1310bdec81c5985d07d3a777adfa",
+    "training_sampling_weights.json": "b7392d23f3ae1bee8f3696683c7276ef49909bbd941a237ec1074ca9fd8f97f6",
+    "quality_summary.csv": "97bd8bb7bd147ff64ec0075a785cce4315bd982755fc09ee8ef8ac5ef18dd4aa",
+    "summary.json": "95ca0c63bf55b3e22c2d3396617d9ec253ea01019f4ac9ce4d542f38e1fac352",
+    "COMPLETE.json": "0fdbd4eef0c203aa90db03f28f2229174d46e0c24a823bab8b51d38dfdde66f0"
+  },
+  "precision": "bf16"
+}

@@ -1,0 +1,35 @@
+ISLES: threshold calibration + cross-policy TTA ensemble
+
+NO TRAINING. BOTH EXACT CHECKPOINTS ARE ALREADY INCLUDED.
+Use the same working 16 GB native-BF16 NVIDIA GPU environment.
+
+1. Extract this entire ZIP. Open a terminal inside the extracted folder.
+2. Activate your existing working GPU environment.
+3. Edit paths.json: prepared_data = your original preprocessed_all;
+   output = a NEW folder outside both the code and prepared dataset.
+   Use forward slashes in Windows JSON paths. Leave max_gpu_gib at 8.0.
+4. Run these commands IN ORDER:
+
+   python verify_package.py
+   python run_calibration.py --stage tests
+   python run_calibration.py --stage preflight
+   python run_calibration.py --stage validate
+   python run_calibration.py --stage freeze
+   python run_calibration.py --stage test
+   python run_calibration.py --stage export
+
+Read README.md for installation, output descriptions and recovery.
+Validation is 25 patients. Follow-up test is the same 50 patients used earlier.
+Five thresholds x two recipes = TEN settings; no weights are retrained.
+
+The primary choice is frozen using VALIDATION, with protections against worse
+lesion F1, volume/count error, HD95 and the other declared metrics. A separate
+Dice-only validation leader is reported. A higher TEST row never changes the
+frozen deployment choice. An 80% Dice result is not guaranteed.
+
+Keep several to tens of GB free for probability caches and predictions.
+If interrupted, rerun the SAME command with the SAME paths and environment.
+Verified completed components/patients are reused. Run one process per output.
+
+Share the generated ISLES_TTA_THRESHOLD_CROSSPOLICY_RESULTS.zip for analysis.
+Do not send only screenshots or delete the local caches during the study.
