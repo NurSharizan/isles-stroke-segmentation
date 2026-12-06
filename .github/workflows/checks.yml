@@ -1,0 +1,38 @@
+name: Platform checks
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  cpu:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install torch==2.8.0 -r requirements.txt
+      - run: python -m unittest discover -s tests -v
+      - run: python device_check.py --device cpu --variant L_DWI_ADC --patch 32 --out local/ci_cpu.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cpu-report-${{ matrix.os }}
+          path: local/*.json
+  build-launcher:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install pyinstaller==6.11.1
+      - run: python -m PyInstaller --noconfirm --windowed --name ISLES-Workbench workbench.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: launcher-${{ matrix.os }}
+          path: dist/
