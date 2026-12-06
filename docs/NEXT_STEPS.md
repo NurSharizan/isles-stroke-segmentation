@@ -17,7 +17,7 @@ Next acceptance steps:
 5. Review against the rubric when supplied; publish reviewed source and releases.
    Signing/notarization and hosted CI still require actual execution.
 
-Public repository requested: isles-stroke-segmentation; not yet published.
+Public repository: https://github.com/NurSharizan/isles-stroke-segmentation
 Reports and presentations belong to teammates. Existing scientific packages and
 results were not changed. This is a portable FP32 baseline, not a claim of bitwise
 reproduction of historic CUDA/BF16 results.
