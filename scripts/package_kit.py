@@ -6,7 +6,7 @@ import zipfile
 
 root = Path(__file__).resolve().parents[1]
 allowed_dirs = {'reference_core', 'docs', 'tests', 'scripts', '.github'}
-allowed_files = {'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', '.gitignore',
+allowed_files = {'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', '.gitignore', '.gitattributes',
                  'requirements.txt', 'device_check.py', 'launcher.py', 'portable.py', 'workbench.py'}
 destination = root.parent / 'ISLES_Workbench_Update.zip'
 manifest = {}

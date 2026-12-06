@@ -28,6 +28,12 @@ random inputs and a synthetic binary target, a 32³ patch by default, FP32 and t
 real network architecture. A 32³ pass does NOT establish that 96³ training fits.
 MPS failures are reported, not silently replaced with CPU operations.
 
+Validation now reports inference-window progress and an estimated remaining time.
+Training is saved before validation, and Pause stops validation between windows or
+metric phases. Resuming completes pending validation without repeating saved updates.
+Prediction/evaluation also support cooperative stopping. See the recovery guidance
+before updating code used by an unfinished older run.
+
 ## Windows installation (Python 3.11)
 
 ```powershell

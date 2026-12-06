@@ -58,10 +58,14 @@ This launcher still requires the source folder and installed Python environment.
 2. For a planned experiment, disable Smoke and enter the intended update budget.
    The full validation partition is then used. Default validation interval is 500
    and checkpoint interval is 100 (CLI can change them before starting).
-3. **Pause training safely:** wait for the current update or validation to finish.
-   The application writes last.pt at that boundary. Enable Resume with exactly the
-   same settings/output to continue. An abrupt crash or Ctrl+C retains the last
-   committed checkpoint; subsequent uncommitted updates must be repeated.
+3. **Pause training safely:** during training it waits for the current optimizer
+   update; during validation it stops between inference windows or metric phases.
+   Training progress is saved to last.pt **before** validation starts. Resume with
+   exactly the same settings/output. Pending validation restarts before any further
+   training, including when the requested final update was already reached.
+   An abrupt crash retains the last committed checkpoint; only uncommitted updates
+   need repeating. A native operation already executing must finish before a
+   cooperative stop takes effect.
 4. **Predict:** choose a supported best.pt, one prepared NPZ and a fresh output
    folder. The model is read from the checkpoint. Only image and affine are loaded;
    no reference mask is needed. Output is prepared_prediction.nii.gz in prepared space.
@@ -90,6 +94,17 @@ On Windows substitute `.\.venv\Scripts\python.exe` and your paths.
 
 ## Limits and recovery
 
+- Inference logs show completed/total windows, percentage, elapsed time and an
+  estimated remaining inference time (updated approximately every five seconds,
+  when a window finishes). The estimate excludes native mapping, metrics and saving.
+- Prediction/evaluation offer **Stop inference safely**. A stopped output folder
+  has run_status.json marked stopped and is not a completed result. Restart those
+  workflows in a new output folder; partial masks are not reusable cached results.
+- If training was paused during validation, do not treat last.pt as a new
+  validation-selected best checkpoint. best.pt changes only after validation succeeds.
+- This update changes the source signature. Do not update source during an active
+  run or use it to resume an unfinished run from an older version. Finish such runs
+  with their original source. Completed older checkpoints remain usable for prediction.
 - Start at 32 on the 8 GB M2. Passing this does not certify 96-cubed training.
 - No silent device or precision fallback. Nonfinite values abort with the previous
   committed checkpoint preserved. Change patch/device only in a new run folder.

@@ -90,11 +90,13 @@ def main():
             for widget in widgets:
                 if isinstance(widget,ttk.Combobox):widget.configure(state='readonly' if on else 'disabled')
                 elif not isinstance(widget,ttk.Label):widget.configure(state='normal' if on else 'disabled')
-        hint.set({'train':'No augmentation; both known duplicates excluded. FP32 and patch size are recorded as a new configuration. Pause saves after an update.',
+        hint.set({'train':'No augmentation; both duplicates excluded. Pause saves after an update, or stops validation between windows. Pending validation restarts on resume.',
                   'predict':'Input is a normalized prepared two-channel NPZ. Prediction does not read reference masks. The checkpoint supplies the model architecture.',
                   'evaluate':'Validation is the default. Test evaluation requires a matching frozen protocol. Output includes native and prepared metrics.',
                   'freeze':'Freeze the chosen checkpoint and inference settings after reviewing validation. This does not open test arrays.'}[action])
     fields['action'].trace_add('write',refresh);fields['split'].trace_add('write',refresh);refresh()
+    status=tk.StringVar(value='Ready')
+    ttk.Label(panel,textvariable=status,wraplength=950).pack(anchor='w',pady=4)
     log=tk.Text(panel,height=10,wrap='word');log.pack(fill='both',expand=True)
     messages=queue.Queue();active=[None];run_info={}
     def start():
@@ -103,7 +105,9 @@ def main():
             process=subprocess.Popen(args,cwd=values['root'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace')
         except Exception as e:messagebox.showerror('Cannot start',str(e));return
         active[0]=process;run_info.update(values);run_button.configure(state='disabled')
-        pause.configure(state='normal' if values['action']=='train' else 'disabled')
+        pause.configure(state='normal' if values['action']!='freeze' else 'disabled',
+            text='Pause training safely' if values['action']=='train' else 'Stop inference safely')
+        status.set('Starting '+values['action']+'…')
         log.insert('end','\nStarting '+values['action']+'…\n')
         def read():
             for line in process.stdout:messages.put(line)
@@ -112,9 +116,10 @@ def main():
     def stop():
         path=Path(run_info['out']).expanduser()
         if not (path/'RUNNING.lock').exists():
-            messagebox.showinfo('Starting','Wait until dataset checks finish and training starts.');return
+            messagebox.showinfo('Starting','Wait until startup/dataset checks finish, then request a stop.');return
         (path/'STOP_REQUESTED').touch();pause.configure(state='disabled')
-        log.insert('end','Pause requested. Waiting for the current update/validation to finish.\n')
+        status.set('Stop requested. Waiting for the current update, inference window or metric calculation.')
+        log.insert('end','Stop requested. Training pauses after an update; inference stops between windows or metric phases.\n')
     buttons=ttk.Frame(panel);buttons.pack(fill='x',pady=5)
     pause=ttk.Button(buttons,text='Pause training safely',command=stop,state='disabled');pause.pack(side='left')
     run_button=ttk.Button(buttons,text='Run selected workflow',command=start);run_button.pack(side='right')
@@ -124,12 +129,17 @@ def main():
             if isinstance(msg,tuple):
                 log.insert('end',f'\nProcess exited with code {msg[1]}. Read the final status above.\n')
                 active[0]=None;run_button.configure(state='normal');pause.configure(state='disabled')
-            else:log.insert('end',msg)
+                if msg[1]!=0:status.set('Process stopped with an error; see the log. Last committed checkpoint is preserved.')
+            else:
+                log.insert('end',msg)
+                if any(word in msg for word in ('windows (','Checkpoint saved','Validation at','computing ',
+                    'Paused safely','Training complete','Prediction saved','Evaluation complete','Inference stopped')):
+                    status.set(msg.strip())
             log.see('end')
         window.after(100,poll)
     def close():
         if active[0] is not None and active[0].poll() is None:
-            messagebox.showinfo('Workflow active','Pause training and wait, or let inference finish, before closing.');return
+            messagebox.showinfo('Workflow active','Use Pause/Stop and wait for the process to exit before closing.');return
         window.destroy()
     window.protocol('WM_DELETE_WINDOW',close);poll();window.mainloop()
 

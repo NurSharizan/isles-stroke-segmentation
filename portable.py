@@ -6,6 +6,7 @@ import argparse
 import contextlib
 import copy
 import json
+import math
 import os
 from pathlib import Path
 import platform
@@ -96,13 +97,47 @@ def claim_output(out, resume=False):
     finally: lock.unlink(missing_ok=True)
 
 
-def margin(model, image, device, patch):
+class StopRequested(Exception):
+    """Cooperative stop at a boundary where no partial result is committed."""
+
+
+def check_stop(stop_path):
+    if stop_path is not None and Path(stop_path).exists():
+        raise StopRequested()
+
+
+def window_count(shape, patch):
+    # Matches MONAI's padded spatial grid at overlap=.5 and sw_batch_size=1.
+    stride=max(int(patch * .5),1)
+    return math.prod(math.ceil((max(int(n),patch)-patch)/stride)+1 for n in shape)
+
+
+def margin(model, image, device, patch, stop_path=None, label='Inference'):
     import torch
     from monai.inferers import sliding_window_inference
+    from device_check import sync
+    check_stop(stop_path)
+    total=window_count(image.shape[1:],patch)
+    started=time.perf_counter();last_report=started;done=0
+    print(f'{label}: 0/{total} windows (0.0%); starting inference.',flush=True)
+    def predict_window(window):
+        nonlocal done,last_report
+        check_stop(stop_path)
+        logits=model(window)[0]
+        sync(torch,device)  # A reported window has actually completed on the device.
+        done+=int(window.shape[0]);now=time.perf_counter()
+        if done==1 or done==total or now-last_report>=5:
+            elapsed=now-started;eta=elapsed/done*max(total-done,0)
+            print(f'{label}: {done}/{total} windows ({100*done/total:.1f}%); '
+                  f'elapsed {elapsed:.0f}s; estimated remaining {eta:.0f}s.',flush=True)
+            last_report=now
+        check_stop(stop_path)
+        return logits
     x=torch.from_numpy(np.ascontiguousarray(image,dtype=np.float32))[None]
     with torch.inference_mode():
-        result=sliding_window_inference(x,(patch,)*3,1,lambda w:model(w)[0],
+        result=sliding_window_inference(x,(patch,)*3,1,predict_window,
             overlap=.5,mode='gaussian',sw_device=device,device='cpu')
+    check_stop(stop_path)
     if not torch.isfinite(result).all(): raise RuntimeError('Nonfinite prediction; no hidden fallback.')
     return (result[0,1]-result[0,0]).numpy()
 
@@ -120,25 +155,33 @@ def save_mask(path, mask, affine):
     nib.save(image,path)
 
 
-def evaluate_model(base, variant, data, ids, device, patch, out=None, predictions=False):
+def evaluate_model(base, variant, data, ids, device, patch, out=None, predictions=False, stop_path=None):
     from models import InferenceAdapter
     old=base.training; cp=getattr(base,'outside_block_checkpointing',None)
     model=InferenceAdapter(base,variant).eval()
     tables={'prepared':[], 'native':[]}; lesions={'prepared':[], 'native':[]}
     try:
         for i,cid in enumerate(ids,1):
+            check_stop(stop_path)
+            print(f'Case {i}/{len(ids)} {cid}: loading volume.',flush=True)
             with np.load(Path(data)/'cases'/f'{cid}.npz',allow_pickle=False) as z:
                 image=z['image']; truth=z['mask']; affine=z['affine']
                 native=z['original_mask']; native_affine=z['original_mask_affine']
-            values=margin(model,image,device,patch)
+            values=margin(model,image,device,patch,stop_path,label=f'Case {i}/{len(ids)} {cid}')
+            check_stop(stop_path)
+            print(f'Case {i}/{len(ids)} {cid}: mapping prediction to native space.',flush=True)
             masks={'prepared':values>0,'native':to_native(values,affine,native.shape,native_affine)}
             for grid,target,a in [('prepared',truth,affine),('native',native,native_affine)]:
+                check_stop(stop_path)
+                print(f'Case {i}/{len(ids)} {cid}: computing {grid} metrics.',flush=True)
                 row,components=compute_metrics(masks[grid],target,a)
+                check_stop(stop_path)
                 tables[grid].append(dict(case_id=cid,**row))
                 lesions[grid].extend(dict(case_id=cid,**r) for r in components)
                 if predictions and out:
                     save_mask(out/f'{cid}_{grid}.nii.gz',masks[grid],a)
             print(f'{i}/{len(ids)} {cid}: native Dice={tables["native"][-1]["dice"]:.4f}',flush=True)
+        check_stop(stop_path)
         summary={g:aggregate(rows) for g,rows in tables.items()}
         if out:
             for grid in tables:
@@ -181,7 +224,7 @@ def train(a):
         o=cfg['optimizer']
         optimizer=torch.optim.AdamW(model.parameters(),lr=o['learning_rate'],weight_decay=o['weight_decay'],
             betas=tuple(o['betas']),eps=o['eps'],amsgrad=o['amsgrad'])
-        state=dict(step=0,best=-1.,best_file=None,losses=[],validation=[],samples=[])
+        state=dict(step=0,best=-1.,best_file=None,losses=[],validation=[],samples=[],pending_validation=None)
         if a.resume:
             payload=torch_load(out/'last.pt')
             if payload['signature']!=signature: raise ValueError('Resume configuration/data/software/source changed. Use a new run.')
@@ -200,14 +243,50 @@ def train(a):
                 state=state,sampler_counter=sampler.counter,rng=capture_rng(device)))
             for name,key in [('training_loss','losses'),('validation_history','validation'),('sample_log','samples')]:
                 write_csv(out/f'{name}.csv',state[key])
+        stop_path=out/'STOP_REQUESTED'
+        def paused():
+            persist()
+            stop_path.unlink(missing_ok=True)
+            write_json(out/'run_status.json',dict(status='paused',step=state['step'],
+                pending_validation=state.get('pending_validation'),resumable=True))
+            print(f'Paused safely at update {state["step"]}/{a.steps}. '
+                  'Saved last.pt; resume with identical settings. '
+                  + ('Pending validation will restart before further training.' if state.get('pending_validation') else ''),flush=True)
+
+        def finish_validation():
+            step=state['pending_validation']
+            if step is None: return True
+            print(f'Validation at update {step}: training progress is saved in last.pt.',flush=True)
+            write_json(out/'run_status.json',dict(status='validating',step=step,pending_validation=step))
+            try:
+                summary=evaluate_model(model,a.variant,a.data,val_ids,device,a.patch,stop_path=stop_path)
+                check_stop(stop_path)
+            except StopRequested:
+                paused();return False
+            score=summary['prepared']['dice']
+            state['validation'].append(dict(step=step,prepared_dice=score,native_dice=summary['native']['dice']))
+            if score>state['best']:
+                filename=f'checkpoints/best_step_{step}.pt'
+                save_checkpoint(out/filename,dict(format='isles-portable-v1',variant=a.variant,model=model.state_dict(),
+                    config=protocol,step=step,score=score,signature=signature))
+                state.update(best=score,best_file=filename,best_sha256=sha(out/filename))
+            state['pending_validation']=None
+            persist()
+            if state['best_file']: shutil.copyfile(out/state['best_file'],out/'best.pt')
+            return True
         if not a.resume: persist()
         else:
             for name,key in [('training_loss','losses'),('validation_history','validation'),('sample_log','samples')]:
                 write_csv(out/f'{name}.csv',state[key])
         print(f'Starting at {state["step"]}/{a.steps}; {device}; FP32; patch {a.patch}',flush=True)
+        # Even at the final requested step, interrupted validation must run before
+        # completion is recorded or best.pt is selected.
+        state.setdefault('pending_validation',None)
+        if stop_path.exists(): paused();return
+        if not finish_validation(): return
         while state['step'] < a.steps:
-            if (out/'STOP_REQUESTED').exists():
-                persist(); (out/'STOP_REQUESTED').unlink(); print('Paused at a committed update. Resume with identical settings.',flush=True); return
+            if stop_path.exists(): paused();return
+            write_json(out/'run_status.json',dict(status='training',step=state['step'],pending_validation=None))
             model.train(); optimizer.zero_grad(set_to_none=True); tick=time.perf_counter(); total=0.; samples=[]
             for _ in range(2):
                 image,mask,meta=sampler.sample(); samples.append(meta)
@@ -230,20 +309,20 @@ def train(a):
             if step==1 or step%10==0: print(f'Step {step}/{a.steps}: loss={total:.4f}',flush=True)
             validate=step%a.validation_interval==0 or step==a.steps
             if validate:
-                summary=evaluate_model(model,a.variant,a.data,val_ids,device,a.patch)
-                score=summary['prepared']['dice']
-                state['validation'].append(dict(step=step,prepared_dice=score,native_dice=summary['native']['dice']))
-                if score>state['best']:
-                    filename=f'checkpoints/best_step_{step}.pt'
-                    save_checkpoint(out/filename,dict(format='isles-portable-v1',variant=a.variant,model=model.state_dict(),
-                        config=protocol,step=step,score=score,signature=signature))
-                    state.update(best=score,best_file=filename,best_sha256=sha(out/filename))
-            if validate or step%a.checkpoint_interval==0:
+                state['pending_validation']=step
+                persist()  # Preserve the successful update BEFORE expensive validation.
+                print(f'Checkpoint saved at update {step}; validation is pending.',flush=True)
+            if stop_path.exists(): paused();return
+            if validate:
+                if not finish_validation(): return
+            elif step%a.checkpoint_interval==0:
                 persist()
-                if state['best_file']: shutil.copyfile(out/state['best_file'],out/'best.pt')
+        if state.get('pending_validation') is not None or not state['best_file']:
+            raise RuntimeError('Validation is unfinished; refusing to mark this run complete.')
         write_json(out/'completed.json',dict(status='complete',successful_optimizer_steps=state['step'],smoke=a.smoke,
             signature=signature,best_prepared_dice=state['best'],last_sha256=sha(out/'last.pt'),best_sha256=sha(out/'best.pt')))
         print('Training complete:',out,flush=True)
+        write_json(out/'run_status.json',dict(status='complete',step=state['step'],pending_validation=None))
 
 
 def load_model(checkpoint,device):
@@ -263,18 +342,37 @@ def inference_identity(a,device):
         original_experiment_reproduction=False)
 
 
+@contextlib.contextmanager
+def inference_output(out):
+    """Stopped inference is never labelled as a completed prediction/evaluation."""
+    with claim_output(out):
+        stop_path=out/'STOP_REQUESTED'
+        write_json(out/'run_status.json',dict(status='running'))
+        try:
+            yield stop_path
+        except StopRequested:
+            stop_path.unlink(missing_ok=True)
+            write_json(out/'run_status.json',dict(status='stopped',resumable=False))
+            print('Inference stopped safely. Partial output is not a completed result. '
+                  'Rerun using a new output folder.',flush=True)
+        else:
+            write_json(out/'run_status.json',dict(status='complete'))
+
+
 def predict(a):
     from models import InferenceAdapter
     device=runtime(a.device); out=output_outside_inputs(a.out,a.input)
     if out.exists() and any(out.iterdir()): raise ValueError('Prediction output must be new or empty.')
-    with claim_output(out):
+    with inference_output(out) as stop_path:
         model,variant=load_model(a.checkpoint,device)
         with np.load(a.input,allow_pickle=False) as z: image=z['image']; affine=validate_affine(z['affine'])
         if image.ndim!=4 or image.shape[0]!=2 or not np.isfinite(image).all():
             raise ValueError('Expected normalized prepared DWI+ADC image shaped (2,X,Y,Z).')
         if not np.allclose(affine[:3,:3].T@affine[:3,:3],np.eye(3),atol=1e-3,rtol=0):
             raise ValueError('Input must use the prepared orthonormal 1 mm grid.')
-        values=margin(InferenceAdapter(model,variant).eval(),image,device,a.patch)
+        values=margin(InferenceAdapter(model,variant).eval(),image,device,a.patch,stop_path)
+        check_stop(stop_path)
+        print('Inference finished; saving prepared prediction.',flush=True)
         save_mask(out/'prepared_prediction.nii.gz',values>0,affine)
         write_json(out/'prediction.json',dict(inference_identity(a,device),variant=variant,input_sha256=sha(a.input),
             grid='prepared',labels_read=False,prediction_sha256=sha(out/'prepared_prediction.nii.gz')))
@@ -305,9 +403,9 @@ def evaluate(a):
             raise ValueError('Frozen test data metadata changed.')
     if out.exists() and any(out.iterdir()): raise ValueError('Evaluation output must be new or empty.')
     record=verify_data(a.data,(a.split,))
-    with claim_output(out):
+    with inference_output(out) as stop_path:
         model,variant=load_model(a.checkpoint,device)
-        summary=evaluate_model(model,variant,a.data,record['ids'],device,a.patch,out,a.save_predictions)
+        summary=evaluate_model(model,variant,a.data,record['ids'],device,a.patch,out,a.save_predictions,stop_path=stop_path)
         write_json(out/'evaluation.json',dict(identity,variant=variant,split=a.split,data_fingerprint=record['fingerprint'],status='complete'))
         rows=['# Portable evaluation','',f'Model: {variant}; split: {a.split}; FP32; patch: {a.patch}.',
               '','This is a separately declared portable inference configuration.','',

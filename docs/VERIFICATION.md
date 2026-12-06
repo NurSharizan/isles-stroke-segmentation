@@ -35,12 +35,13 @@ tests passed on rerun. This did not require a model or metric change.
   passed small synthetic checks; they have not completed full-volume Mac runs here.
 - No full-budget or 96³ Mac training has been verified. Smoke scores are not
   model-quality results and must not be reported as final experiment performance.
-- Full-volume validation can be slow with 32³ windows. Current progress is printed
-  per completed case, not per window. No validated Mac runtime estimate is available.
-- The pause button waits for the current update/validation. It does not interrupt
-  active inference. Final updates are not committed before final validation finishes;
-  force termination can therefore require repeating uncommitted updates. An initial
-  Mac smoke was terminated (exit -15); a fresh run subsequently completed.
+- Full-volume validation can be slow with 32³ windows. No validated overall Mac
+  runtime estimate is available. The progress update now reports completed windows
+  and estimated remaining inference time; metric phases are reported separately.
+- The initial Mac smoke was terminated (exit -15); a fresh run subsequently completed.
+  That version waited for all validation before pausing or saving the final updates.
+  The progress update saves before validation and cooperatively stops between windows
+  or metric phases. A running native operation cannot be interrupted by this button.
 - Native launchers are not standalone dependency bundles, signed/notarized releases,
   or proof that hosted CI has run. Keep the source and selected environment available.
 - Original CUDA/BF16 results remain separate from this portable FP32 baseline.
@@ -62,3 +63,13 @@ ISLES_TEST_DEVICE=mps ./.venv/bin/python -m unittest discover -s tests -v
 
 Real-data checks require the separately obtained, complete prepared dataset.
 See WORKBENCH.md; use fresh output folders and preserve their reports locally.
+
+## Progress and pause regression tests
+
+The added tests compare window counts and output margins with unmodified MONAI
+blending on padded and uneven volumes, stop during the first/final inference
+window, and check stopped-run receipts and lock cleanup. A training-control test
+interrupts final validation both by a pause request and by an exception. It confirms
+that the final update was already saved, completion was not claimed prematurely,
+and resume reruns validation without another optimizer update. The existing real-L
+model integration test continues to cover sampler/RNG replay and exported outputs.

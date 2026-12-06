@@ -10,7 +10,7 @@ Completed initial checks:
 
 Next acceptance steps:
 1. Completed: M2 synthetic pipeline, real-data smoke, native workbench prediction (see VERIFICATION.md).
-2. Verify native Windows workbench execution and improve inference progress, pause responsiveness and pre-validation saving.
+2. Progress reporting, cooperative inference stopping and pre-validation saving are implemented and regression-tested; verify the updated app on the actual Mac and Windows desktops.
 3. Measure realistic memory use before increasing patch sizes or training budgets.
 4. Integrate remaining workflows (raw preprocessing, TTA, ensembles, fine-tuning,
    sampling/loss studies) with their distinct experiment identities.
