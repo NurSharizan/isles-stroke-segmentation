@@ -115,11 +115,14 @@ workflow. Raw-data preprocessing is not yet integrated.
 
 ## Data and publication
 
-No patient MRI, trained checkpoint, original per-case result table, API key, or
-personal absolute directory belongs in Git. Keep them in external locations.
-The user must obtain the appropriate dataset under its terms. Model download links
-and checksums will be added when release hosting is chosen. The rubric is pending.
-Original repeated test-set evaluations must be described as exploratory follow-up.
+Download the [complete v0.2.0 submission bundle](https://github.com/NurSharizan/isles-stroke-segmentation/releases/download/v0.2.0/ISLES_Complete_Submission_Bundle.zip) or choose an individual asset below.
+
+- [Trained EfficientMedNeXt-L checkpoint (DWI + ADC)](https://github.com/NurSharizan/isles-stroke-segmentation/releases/download/v0.2.0/L_DWI_ADC_trained_best.pt)
+- [Complete source code](https://github.com/NurSharizan/isles-stroke-segmentation/releases/download/v0.2.0/ISLES_Complete_Source_Code.zip)
+- [50-case test results and inference times](https://github.com/NurSharizan/isles-stroke-segmentation/releases/download/v0.2.0/ISLES_Test50_Results_and_Inference_Times.zip)
+- [Efficiency profiles](https://github.com/NurSharizan/isles-stroke-segmentation/releases/download/v0.2.0/ISLES_Complete_Efficiency_Profiles.zip)
+
+GitHub lists a SHA-256 checksum for each file on the [v0.2.0 release page](https://github.com/NurSharizan/isles-stroke-segmentation/releases/tag/v0.2.0). Obtain patient MRI data separately under the dataset terms. Repeated test-set evaluations are exploratory follow-up analyses.
 
 ## Sources and licences
 
